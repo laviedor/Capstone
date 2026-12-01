@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 친구 창 / 1:1 채팅 창 목록의 한 줄. 같은 모양의 줄을 세 가지로 쓴다
-//   친구: 이름을 누르면 그 친구와 1:1 채팅 (접속 여부와 새 메시지 수 표시). [방문] 그 친구의 마을 구경, [삭제] 친구 삭제 (둘 다 친구 창에서만 보임)
+//   친구: 이름을 두 번 빠르게 누르면(더블클릭) 그 친구와 1:1 채팅 (접속 여부와 새 메시지 수 표시). [방문] 그 친구의 마을 구경, [삭제] 친구 삭제
 //   받은 친구 요청: [수락] 친구가 됨, [거절]
 //   보낸 친구 요청: 상대가 수락하기를 기다리는 중, [취소]
 public class FriendRowUI : MonoBehaviour
@@ -16,6 +16,9 @@ public class FriendRowUI : MonoBehaviour
     [SerializeField] private Color offlineColor = new Color(0.45f, 0.45f, 0.45f); // 접속해 있지 않은 친구 이름 색, 보낸 요청
     [SerializeField] private Color requestColor = new Color(0.1f, 0.3f, 0.75f);   // 받은 친구 요청
 
+    private const float DoubleClickSeconds = 0.35f; // 이 시간 안에 두 번 누르면 더블클릭
+    private float lastClickTime = -1f;
+
     // 친구. manage: 친구 창이면 true ([방문], [삭제] 표시), 1:1 채팅 창이면 false (이름만)
     public void Set(FriendApi.Friend friend, bool manage, Action onOpen, Action onVisit, Action onRemove)
     {
@@ -24,7 +27,20 @@ public class FriendRowUI : MonoBehaviour
         label.text = text;
         label.color = friend.online ? onlineColor : offlineColor;
 
-        openButton.onClick.AddListener(() => onOpen());
+        // 한 번 누르면 아무 일도 없고, 두 번 빠르게 누르면 1:1 채팅이 열린다
+        openButton.onClick.AddListener(() =>
+        {
+            float now = Time.unscaledTime;
+
+            if (lastClickTime >= 0f && now - lastClickTime <= DoubleClickSeconds)
+            {
+                lastClickTime = -1f;
+                onOpen();
+                return;
+            }
+
+            lastClickTime = now;
+        });
         SetButton(visitButton, manage ? "방문" : null, onVisit);
         SetButton(removeButton, manage ? "삭제" : null, onRemove);
     }

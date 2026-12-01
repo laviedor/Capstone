@@ -70,6 +70,7 @@ public class HouseMovePopup : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = ReferenceResolution;
         scaler.matchWidthOrHeight = 0.5f;
+        UIScale.Apply(scaler); // 낮은 창에서도 잘 보이게 UI 를 키운다
 
         gameObject.AddComponent<GraphicRaycaster>();
         canvasRect = (RectTransform)transform;

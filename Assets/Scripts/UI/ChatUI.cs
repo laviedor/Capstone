@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 오른쪽 위 도구 줄의 [광장 채팅] 버튼과 그 아래에 열리는 채팅창
-// (어느 월드에 있든 접속한 모두에게 보이는 채팅, 친구와의 1:1 채팅은 FriendUI)
+// (접속한 모두에게 보이는 채팅, 친구와의 1:1 채팅은 FriendUI)
+//   광장에 있을 때만 버튼과 창이 보인다. 내 마을·친구 마을에 가면 숨고, 그동안 온 메시지 수는 다시 광장에 오면 버튼에 보인다
 public class ChatUI : MonoBehaviour
 {
     [SerializeField] private ChatClient chatClient;
@@ -20,6 +21,7 @@ public class ChatUI : MonoBehaviour
 
     private readonly Queue<string> lines = new Queue<string>();
     private int unread;
+    private bool loggedIn;
 
     void Awake()
     {
@@ -50,7 +52,27 @@ public class ChatUI : MonoBehaviour
 
     void ShowButton()
     {
-        chatButton.gameObject.SetActive(true);
+        loggedIn = true;
+        RefreshVisibility();
+    }
+
+    void Update()
+    {
+        RefreshVisibility();
+    }
+
+    // 광장에 있을 때만 [광장 채팅] 버튼을 보이고, 광장을 떠나면 열려 있던 채팅창도 닫는다
+    void RefreshVisibility()
+    {
+        WorldSync world = WorldSync.Instance;
+        bool inPlaza = world != null && world.Entered && world.InMultiverse;
+        bool show = loggedIn && inPlaza;
+
+        if (chatButton.gameObject.activeSelf != show)
+            chatButton.gameObject.SetActive(show);
+
+        if (!show && chatPanel.activeSelf)
+            chatPanel.SetActive(false);
     }
 
     void TogglePanel()

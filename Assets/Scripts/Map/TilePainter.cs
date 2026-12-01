@@ -5,8 +5,9 @@ using UnityEngine.UI;
 
 // 바닥 바꾸기 모드 (삽이 있을 때 건설 창 [타일] 탭에서 타일을 고르면 켜진다).
 //   마우스가 가리키는 칸에 고른 타일이 반투명하게 미리 보이고, 좌클릭하면 그 칸을 바꾼다.
-//   한 칸을 바꿔도 모드는 끝나지 않는다: 계속 클릭해서 여러 칸을 바꾸고, 우클릭(또는 아래 안내 바의 [끝내기])으로 끝낸다.
-//   좌클릭한 채로 끌면 지금처럼 화면을 둘러본다 (칠하지 않음).
+//   좌클릭을 누른 채로 마우스를 움직이면 지나가는 칸을 연달아 바꾼다 (빠르게 움직여도 사이 칸을 빠뜨리지 않음).
+//   한 칸을 바꿔도 모드는 끝나지 않는다: 우클릭(또는 아래 안내 바의 [끝내기])으로 끝낸다.
+//   이 모드에서는 끌어도 화면이 움직이지 않는다. 화면을 옮기려면 마우스를 화면 왼쪽·오른쪽 끝으로 가져간다 (CameraFollow)
 //   내 마을의 바깥(마을 구역)에서만, 삽을 가지고 있을 때만 쓸 수 있다. 서버에 바뀐 칸을 저장한다 (거절되면 서버 값으로 되돌아감)
 //   처음 쓸 때 스스로 만들어진다 (씬에 따로 놓지 않아도 됨)
 public class TilePainter : MonoBehaviour
@@ -30,8 +31,8 @@ public class TilePainter : MonoBehaviour
     private CameraFollow cameraFollow;
     private BuildingModeManager buildingModeManager;
     private InventoryUI inventoryUI;
-    private Vector2 pressPosition;
-    private bool pressPending;
+    private bool painting;            // 좌클릭을 누르고 있어 지나가는 칸을 칠하는 중
+    private Vector3Int? lastPainted;  // 직전에 칠한 칸 (빠르게 움직였을 때 사이 칸을 채우는 데 쓴다)
     private float startedAt;
     private bool warnedOffline;
 
@@ -164,7 +165,8 @@ public class TilePainter : MonoBehaviour
         tile = newTile;
         tileName = displayName;
         startedAt = Time.unscaledTime;
-        pressPending = false;
+        painting = false;
+        lastPainted = null;
 
         if (chatClient == null) chatClient = FindFirstObjectByType<ChatClient>(FindObjectsInactive.Include);
         if (cameraFollow == null) cameraFollow = FindFirstObjectByType<CameraFollow>(FindObjectsInactive.Include);
@@ -249,35 +251,45 @@ public class TilePainter : MonoBehaviour
         Vector3 cellSize = paint.layoutGrid != null ? paint.layoutGrid.cellSize : new Vector3(0.5f, 0.5f, 0f);
         hover.transform.localScale = new Vector3(cellSize.x / 0.5f, cellSize.y / 0.5f, 1f);
 
-        // 좌클릭: 누른 자리에서 크게 움직이지 않고 떼면 칠한다 (끌면 화면 둘러보기)
+        // 좌클릭을 누르는 순간부터 떼기 전까지, 마우스가 지나가는 칸을 모두 칠한다
         if (mouse.leftButton.wasPressedThisFrame)
         {
-            pressPending = !overUI && Time.unscaledTime - startedAt > 0.1f;
-            pressPosition = screen;
-        }
+            painting = !overUI && Time.unscaledTime - startedAt > 0.1f;
+            lastPainted = null;
 
-        if (pressPending && mouse.leftButton.isPressed)
-        {
-            float threshold = cameraFollow != null ? cameraFollow.DragThresholdPixels : 8f;
-
-            if (Vector2.Distance(screen, pressPosition) >= threshold)
-                pressPending = false;
-        }
-
-        if (pressPending && mouse.leftButton.wasReleasedThisFrame)
-        {
-            pressPending = false;
-
-            if (cameraFollow != null)
-                cameraFollow.ResumeFollow();
-
-            if (!inside)
-            {
+            if (painting && !inside)
                 Toast.Show("마을 안의 칸만 바꿀 수 있어요.");
-                return;
-            }
+        }
 
-            PaintCell(layer, cell);
+        if (!mouse.leftButton.isPressed)
+        {
+            painting = false;
+            lastPainted = null;
+            return;
+        }
+
+        if (!painting || overUI)
+            return;
+
+        PaintLine(layer, paint, lastPainted ?? cell, cell);
+        lastPainted = cell;
+    }
+
+    // from 칸에서 to 칸까지 이어진 칸들을 칠한다 (마우스를 빠르게 움직여 칸을 건너뛰어도 빈틈이 없게)
+    private void PaintLine(GroundTileLayer layer, UnityEngine.Tilemaps.Tilemap paint, Vector3Int from, Vector3Int to)
+    {
+        int steps = Mathf.Max(Mathf.Abs(to.x - from.x), Mathf.Abs(to.y - from.y));
+
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = steps == 0 ? 1f : (float)i / steps;
+            Vector3Int cell = new Vector3Int(
+                Mathf.RoundToInt(Mathf.Lerp(from.x, to.x, t)),
+                Mathf.RoundToInt(Mathf.Lerp(from.y, to.y, t)),
+                0);
+
+            if (InsideVillage(paint.GetCellCenterWorld(cell)))
+                PaintCell(layer, cell);
         }
     }
 

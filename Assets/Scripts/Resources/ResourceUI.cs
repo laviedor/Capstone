@@ -1,8 +1,21 @@
 using TMPro;
 using UnityEngine;
 
+// 화면 왼쪽 위에 자원 수(Wood : / Stone : / Gold :)를 띄우던 예전 표시.
+//   지금은 자원 수를 인벤토리 창의 자원 칸(InventoryResourceUI)과 건설·제작 창에서 보여 주므로, 이 표시는 게임을 시작하면 숨긴다
+//   (씬의 오브젝트는 그대로 두어서, 다시 보이게 하려면 hideOnStart 만 끄면 된다)
 public class ResourceUI : MonoBehaviour
 {
+    [Header("Visibility")]
+    // 켜져 있으면 게임을 시작할 때 이 표시를 숨긴다
+    [SerializeField] private bool hideOnStart = true;
+
+    private void Awake()
+    {
+        if (hideOnStart)
+            gameObject.SetActive(false);
+    }
+
     [Header("Resources")]
     // 표시할 자원 데이터를 제공하는 PlayerResources 참조.
     [SerializeField] private PlayerResources playerResources;

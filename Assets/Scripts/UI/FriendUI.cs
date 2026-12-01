@@ -5,11 +5,12 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 오른쪽 위 도구 줄의 [친구], [1:1 채팅] 버튼과 그 아래에 열리는 창 (두 버튼이 같은 창을 서로 다른 목록으로 연다)
+// 오른쪽 위 도구 줄의 [친구] 버튼과 그 아래에 열리는 창. 1:1 채팅도 이 창에서 한다
+//   (예전의 [1:1 채팅] 버튼은 숨긴다: 친구 목록에서 친구 이름을 더블클릭하면 그 친구와의 1:1 채팅이 열린다)
 //   [친구]: 닉네임으로 친구 요청을 보내고, 받은 요청을 [수락]/[거절]한다 (상대가 수락해야 친구가 된다)
 //           친구 목록에서 [방문]으로 그 친구의 마을 구경, [삭제]로 친구 삭제. 보낸 요청은 [취소]할 수 있다
-//           버튼에는 받은 친구 요청 수가 괄호로 표시된다: 친구 (1)
-//   [1:1 채팅]: 대화할 친구를 고르면 그 친구와 둘이서만 주고받는 채팅. 어느 월드에 있든 접속한 모두에게 보이는
+//           버튼에는 받은 친구 요청 수와 안 읽은 1:1 메시지 수를 더해 괄호로 표시한다: 친구 (1)
+//   1:1 채팅: 친구 이름을 더블클릭하면 그 친구와 둘이서만 주고받는 채팅. [←] 로 친구 목록으로 돌아간다. 어느 월드에 있든 접속한 모두에게 보이는
 //               광장 채팅(ChatUI)과 달리 서버 DB 에 남아서, 상대가 접속해 있지 않아도 보낼 수 있고 다음에 열면 이어서 보인다
 //               버튼에는 안 읽은 메시지 수가 괄호로 표시된다: 1:1 채팅 (1)
 //   서버가 채팅 연결(ChatClient)로 알림을 주면 FriendApi 로 새 메시지나 친구 목록, 친구 요청을 다시 받아 온다
@@ -64,7 +65,7 @@ public class FriendUI : MonoBehaviour
     void Awake()
     {
         friendButton.gameObject.SetActive(false); // 로그인 후에 표시
-        dmButton.gameObject.SetActive(false);
+        dmButton.gameObject.SetActive(false);     // 1:1 채팅은 친구 창에서 (친구 이름 더블클릭)
         friendPanel.SetActive(false);
         rowTemplate.gameObject.SetActive(false);
         friendButtonText = friendButton.GetComponentInChildren<Text>(true);
@@ -101,7 +102,6 @@ public class FriendUI : MonoBehaviour
     void OnLoggedIn()
     {
         friendButton.gameObject.SetActive(true);
-        dmButton.gameObject.SetActive(true);
         Refresh(); // 접속해 있지 않은 동안 온 메시지 수, 친구 요청 수를 버튼에 표시
     }
 
@@ -255,7 +255,10 @@ public class FriendUI : MonoBehaviour
         listView.SetActive(true);
         addRow.SetActive(!chatsMode);
         listTitleText.gameObject.SetActive(chatsMode);
-        statusText.text = message;
+        // 안내할 것이 없으면 1:1 채팅 여는 법을 알려 준다
+        statusText.text = string.IsNullOrEmpty(message) && friends.Length > 0
+            ? "친구 이름을 두 번 누르면 1:1 채팅이 열려요."
+            : message;
         BuildRows();
     }
 
@@ -512,7 +515,7 @@ public class FriendUI : MonoBehaviour
 
     void OpenChat(FriendApi.Friend friend)
     {
-        chatsMode = true; // 친구 창에서 이름을 눌러 들어와도 여기부터는 1:1 채팅 창
+        chatsMode = false; // 1:1 채팅은 친구 창 안에서 연다: [←] 를 누르면 친구 목록(친구 추가 칸 포함)으로 돌아간다
         chatFriend = friend;
         lastMessageId = 0;
         lines.Clear();
@@ -627,8 +630,9 @@ public class FriendUI : MonoBehaviour
         {
             if (!Viewing(friend.id)) unread += friend.unread;
         }
-        dmButtonText.text = "1:1 채팅" + CountText(unread);
-        friendButtonText.text = "친구" + CountText(incoming.Length);
+        if (dmButtonText != null) dmButtonText.text = "1:1 채팅" + CountText(unread);
+        // [1:1 채팅] 버튼이 없으므로 안 읽은 메시지 수도 [친구] 버튼에 더해 보여 준다
+        friendButtonText.text = "친구" + CountText(incoming.Length + unread);
     }
 
     // 0 이면 표시하지 않고, 아니면 " (3)" (너무 크면 " (99+)")

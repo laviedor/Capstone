@@ -188,6 +188,9 @@ public class MousePathfinding : MonoBehaviour
 
         if (buildingModeManager == null)
             buildingModeManager = FindFirstObjectByType<BuildingModeManager>();
+
+        // 경로는 지금처럼 LineRenderer 의 점들로 갱신하되, 화면에는 선 대신 발자국으로 보여 준다
+        FootprintTrail.Attach(lineRenderer);
     }
 
     /// <summary>UI 상태를 확인한 뒤 좌클릭 자원 탐색 또는 일반 이동을 실행한다.</summary>
@@ -841,6 +844,7 @@ public class MousePathfinding : MonoBehaviour
         {
             destinationMarker =
                 Instantiate(destinationMarkerPrefab);
+            DestinationMarkerStyle.Apply(destinationMarker); // 발자국과 어울리는 원형 목적지 표시
         }
 
         destinationMarker.transform.position =
@@ -992,7 +996,10 @@ public class MousePathfinding : MonoBehaviour
         if (destinationMarkerPrefab != null)
         {
             if (destinationMarker == null)
+            {
                 destinationMarker = Instantiate(destinationMarkerPrefab);
+                DestinationMarkerStyle.Apply(destinationMarker);
+            }
 
             destinationMarker.transform.position =
                 grid.GetCellCenterWorld(bestCell);

@@ -27,9 +27,26 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private float maxZoom = 8f;
 
     [Header("Screen Fit")]
-    // 켜면 MapBounds를 하나의 화면 틀(1920x270 기준)로 사용한다.
-    // 세로는 맵 높이에 딱 맞춰 고정하고, 가로는 맵 밖이 절대 보이지 않게 한다. (휠 줌 비활성)
+    // 켜면 MapBounds를 하나의 화면 틀(1920x270 기준)로 사용한다. 맵 밖은 절대 보이지 않게 한다.
+    //   배율 1 이면 맵 세로 전체가 화면 높이에 딱 맞는다. 하단 띠 창(약 270px)에서는 캐릭터가 너무 작게 보이므로
+    //   기본은 그보다 가깝게(확대) 보고, 카메라가 플레이어를 가로·세로로 따라간다
     [SerializeField] private bool fitToMapBounds = true;
+
+    [Header("Screen Fit Zoom (마우스 휠)")]
+    // 맵 세로 전체가 보이는 크기 대비 확대 배율. 1 = 맵 전체, 2 = 두 배로 가깝게
+    //   1.85 정도면 270px 높이 창에서 캐릭터·건물 그림이 원래 도트 크기(1:1)에 가깝게 그려져 가장 또렷하다
+    [SerializeField] private float fitZoomDefault = 1.7f;
+    [SerializeField] private float fitZoomMin = 1f;
+    [SerializeField] private float fitZoomMax = 2.2f;
+    // 휠 한 칸에 바뀌는 배율
+    [SerializeField] private float fitZoomStep = 0.15f;
+    // 배율이 바뀔 때 부드럽게 따라가는 속도
+    [SerializeField] private float fitZoomSmoothing = 12f;
+
+    private const string ZoomPrefKey = "CameraFitZoom"; // 고른 배율을 기억해 다음 실행에도 쓴다
+    private float fitZoom = 1f;       // 목표 배율
+    private float shownFitZoom = 1f;  // 지금 화면에 쓰는 배율 (목표로 부드럽게 다가간다)
+    private float nextZoomStepTime;   // 이 시각 전의 스크롤은 무시 (트랙패드 연속 입력)
 
     [Header("Drag Pan")]
     // 좌클릭 드래그로 화면 둘러보기 사용 여부
@@ -40,6 +57,18 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private float horizontalScrollPanSpeed = 1f;
     // 둘러본 뒤 조작이 없으면 플레이어로 돌아오기까지의 시간(초). 0이면 자동 복귀 안 함
     [SerializeField] private float returnToPlayerDelay = 5f;
+
+    [Header("Edge Pan (건설·바닥 바꾸기 중)")]
+    // 건설·철거 모드와 바닥 바꾸기 모드에서는 좌클릭을 누른 채 끌어도 화면이 움직이지 않는다 (누른 채로 칠하거나 놓기 때문)
+    // 대신 마우스를 화면 왼쪽·오른쪽 끝에 가져가면 그쪽으로 화면이 흘러간다
+    // 화면 끝에서 이 비율(창 가로 대비) 안쪽까지가 화면 이동 구역
+    [SerializeField] private float edgePanZoneRatio = 0.05f;
+    // 화면 이동 구역의 최소 너비(px)
+    [SerializeField] private float edgePanMinZone = 28f;
+    // 맨 끝에 댔을 때 1초에 움직이는 거리 (화면 높이의 배수: 카메라 크기가 달라도 같은 느낌)
+    [SerializeField] private float edgePanSpeed = 2.4f;
+
+    private BuildingModeManager buildingModeManager;
 
     // 같은 게임 오브젝트의 Camera 컴포넌트
     private Camera cam;
@@ -78,6 +107,41 @@ public class CameraFollow : MonoBehaviour
     private void Awake()
     {
         cam = GetComponent<Camera>();
+
+        // 지난번에 고른 확대 배율 (없으면 기본값)
+        float saved = fitZoomDefault;
+        try { saved = PlayerPrefs.GetFloat(ZoomPrefKey, fitZoomDefault); } catch { }
+        fitZoom = shownFitZoom = Mathf.Clamp(saved, fitZoomMin, fitZoomMax);
+    }
+
+    /// <summary>지금 확대 배율 (1 = 맵 세로 전체가 보임)</summary>
+    public float FitZoom => fitZoom;
+
+    /// <summary>마우스 휠(또는 트랙패드 세로 스크롤)로 확대 배율을 바꾼다. UI 위에서는 그 UI 의 스크롤에 양보한다.</summary>
+    private void HandleFitZoomInput()
+    {
+        if (Mouse.current == null || IsPointerOverUI())
+            return;
+
+        float scroll = Mouse.current.scroll.ReadValue().y;
+
+        if (Mathf.Approximately(scroll, 0f))
+            return;
+
+        // 트랙패드는 한 번 쓸어도 스크롤이 여러 번 들어오므로, 한 단계 바꾼 뒤 잠깐은 무시한다
+        if (Time.unscaledTime < nextZoomStepTime)
+            return;
+
+        nextZoomStepTime = Time.unscaledTime + 0.08f;
+
+        float next = Mathf.Clamp(fitZoom + Mathf.Sign(scroll) * fitZoomStep, fitZoomMin, fitZoomMax);
+
+        if (Mathf.Approximately(next, fitZoom))
+            return;
+
+        fitZoom = next;
+
+        try { PlayerPrefs.SetFloat(ZoomPrefKey, fitZoom); } catch { }
     }
 
     /// <summary>이동 후 카메라 추적, 줌, 드래그 둘러보기를 처리한다.</summary>
@@ -85,6 +149,7 @@ public class CameraFollow : MonoBehaviour
     {
         if (fitToMapBounds)
         {
+            HandleFitZoomInput();
             ApplyScreenFit();
         }
         else
@@ -98,7 +163,18 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
-        HandleDragPan();
+        if (InPlacementMode())
+        {
+            // 건설·바닥 바꾸기 중: 끌기로 화면을 움직이지 않고, 화면 끝에 마우스를 대면 움직인다
+            isPanPointerDown = false;
+            isDragging = false;
+            HandleEdgePan();
+        }
+        else
+        {
+            HandleDragPan();
+        }
+
         HandleHorizontalScrollPan();
 
         if (isManualView)
@@ -130,7 +206,11 @@ public class CameraFollow : MonoBehaviour
         float sizeByWidth =
             bounds.size.x / (2f * cam.aspect);
 
-        cam.orthographicSize = Mathf.Min(sizeByHeight, sizeByWidth);
+        // 확대 배율만큼 가깝게 (배율이 바뀌면 부드럽게)
+        shownFitZoom = Mathf.Lerp(shownFitZoom, fitZoom, 1f - Mathf.Exp(-fitZoomSmoothing * Time.unscaledDeltaTime));
+        if (Mathf.Abs(shownFitZoom - fitZoom) < 0.001f) shownFitZoom = fitZoom;
+
+        cam.orthographicSize = Mathf.Min(sizeByHeight, sizeByWidth) / Mathf.Max(1f, shownFitZoom);
     }
 
     /// <summary>좌클릭 드래그로 카메라를 움직인다. 클릭(짧은 이동)은 MousePathfinding이 처리한다.</summary>
@@ -168,9 +248,7 @@ public class CameraFollow : MonoBehaviour
                 Vector3 delta = previousWorld - currentWorld;
                 delta.z = 0f;
 
-                // 화면 맞춤 모드에서는 세로가 고정이므로 좌우로만 움직인다
-                if (fitToMapBounds)
-                    delta.y = 0f;
+                // 맵 세로 전체가 보일 때(배율 1)는 위아래로 움직일 곳이 없다 (ClampCameraPosition 이 가운데에 둔다)
 
                 MoveCameraManually(delta);
 
@@ -183,6 +261,54 @@ public class CameraFollow : MonoBehaviour
             isPanPointerDown = false;
             isDragging = false;
         }
+    }
+
+    /// <summary>건설·철거 모드 또는 바닥 바꾸기 모드인지 (좌클릭이 놓기·칠하기에 쓰이는 동안)</summary>
+    public bool InPlacementMode()
+    {
+        if (buildingModeManager == null)
+            buildingModeManager = FindFirstObjectByType<BuildingModeManager>();
+
+        return TilePainter.IsActive || (buildingModeManager != null && buildingModeManager.IsBuildMode);
+    }
+
+    /// <summary>마우스가 게임 창의 왼쪽·오른쪽 끝에 있으면 그쪽으로 화면을 움직인다. 끝에 가까울수록 빠르다.</summary>
+    private void HandleEdgePan()
+    {
+        if (cam == null || Mouse.current == null || !Application.isFocused)
+            return;
+
+        Vector2 mouse = Mouse.current.position.ReadValue();
+
+        // 창 밖이거나 UI(오른쪽 아래 메뉴 아이콘, 안내 바 등) 위면 움직이지 않는다
+        if (mouse.x < 0f || mouse.y < 0f || mouse.x > Screen.width || mouse.y > Screen.height || IsPointerOverUI())
+            return;
+
+        float zone = Mathf.Max(edgePanMinZone, Screen.width * edgePanZoneRatio);
+        float direction = 0f;
+
+        if (mouse.x < zone)
+            direction = -(1f - mouse.x / zone);
+        else if (mouse.x > Screen.width - zone)
+            direction = 1f - (Screen.width - mouse.x) / zone;
+
+        // 확대해서 맵 세로가 다 보이지 않으면 위·아래 끝으로도 움직인다 (창이 낮으므로 구역은 세로의 일정 비율)
+        float zoneY = Mathf.Max(10f, Screen.height * 0.1f);
+        float directionY = 0f;
+
+        if (mouse.y < zoneY)
+            directionY = -(1f - mouse.y / zoneY);
+        else if (mouse.y > Screen.height - zoneY)
+            directionY = 1f - (Screen.height - mouse.y) / zoneY;
+
+        if (Mathf.Approximately(direction, 0f) && Mathf.Approximately(directionY, 0f))
+            return;
+
+        // 끝에 가까울수록 빠르게 (부드럽게 시작하도록 제곱)
+        float speed = edgePanSpeed * cam.orthographicSize * 2f;
+        float amountX = Mathf.Sign(direction) * direction * direction * speed * Time.unscaledDeltaTime;
+        float amountY = Mathf.Sign(directionY) * directionY * directionY * speed * 0.6f * Time.unscaledDeltaTime;
+        MoveCameraManually(new Vector3(amountX, amountY, 0f));
     }
 
     /// <summary>트랙패드 두 손가락 가로 스와이프(또는 가로 휠)로 카메라를 좌우로 움직인다.</summary>
@@ -222,7 +348,8 @@ public class CameraFollow : MonoBehaviour
     /// <summary>둘러보는 중에는 위치를 유지하고, 일정 시간 조작이 없으면 플레이어 추적으로 돌아간다.</summary>
     private void UpdateManualView()
     {
-        if (isDragging)
+        // 끌고 있거나 건설·바닥 바꾸기 중이면 둘러보던 자리에 그대로 둔다 (그 모드가 끝나고 한동안 조작이 없으면 돌아온다)
+        if (isDragging || InPlacementMode())
         {
             lastManualViewTime = Time.unscaledTime;
         }
@@ -371,9 +498,8 @@ public class CameraFollow : MonoBehaviour
             );
         }
 
-        // 화면 맞춤 모드에서는 세로를 맵 중앙에 고정
-        // 맵이 화면보다 낮다면 맵 중앙에 고정
-        if (fitToMapBounds || minY > maxY)
+        // 맵이 화면보다 낮다면(확대하지 않아 세로 전체가 보이면) 맵 중앙에 고정
+        if (minY > maxY)
         {
             position.y = bounds.center.y;
         }

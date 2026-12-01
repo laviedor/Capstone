@@ -277,6 +277,17 @@ public class BuildingHarvest : MonoBehaviour
     }
 
     /// <summary>건물 그림 위쪽 끝에 버튼을 두되, 화면 위로 벗어나지 않게 한다.</summary>
+    private static CameraFollow cameraFollow;
+
+    // 지금 보고 있는 맵의 경계 (마을 / 집 안 / 필드)
+    private static MapBounds CurrentMapBounds()
+    {
+        if (cameraFollow == null)
+            cameraFollow = FindFirstObjectByType<CameraFollow>();
+
+        return cameraFollow != null ? cameraFollow.CurrentMapBounds : null;
+    }
+
     private void UpdateButtonPosition()
     {
         if (buttonObject == null)
@@ -295,12 +306,13 @@ public class BuildingHarvest : MonoBehaviour
         float bob = Mathf.Sin(Time.time * 3f) * 0.05f;
         float y = topY + buttonMargin + buttonSize.y / 2f + bob;
 
-        // 화면 위쪽 밖으로 나가지 않도록 제한
-        Camera cam = Camera.main;
-        if (cam != null && cam.orthographic)
+        // 맵 위쪽 밖으로 나가지 않도록 제한 (카메라가 아니라 맵 경계 기준: 화면을 확대해 위아래로 움직여도 버튼이 화면을 따라오지 않고
+        // 건물 위 제자리에 있다)
+        MapBounds bounds = CurrentMapBounds();
+        if (bounds != null)
         {
-            float cameraTop = cam.transform.position.y + cam.orthographicSize;
-            y = Mathf.Min(y, cameraTop - buttonSize.y / 2f - 0.05f);
+            float mapTop = bounds.Bounds.max.y;
+            y = Mathf.Min(y, mapTop - buttonSize.y / 2f - 0.05f);
         }
 
         buttonObject.transform.position = new Vector3(centerX, y, 0f);
