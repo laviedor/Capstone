@@ -58,9 +58,9 @@ public class CameraFollow : MonoBehaviour
     // 둘러본 뒤 조작이 없으면 플레이어로 돌아오기까지의 시간(초). 0이면 자동 복귀 안 함
     [SerializeField] private float returnToPlayerDelay = 5f;
 
-    [Header("Edge Pan (건설·바닥 바꾸기 중)")]
-    // 건설·철거 모드와 바닥 바꾸기 모드에서는 좌클릭을 누른 채 끌어도 화면이 움직이지 않는다 (누른 채로 칠하거나 놓기 때문)
-    // 대신 마우스를 화면 왼쪽·오른쪽 끝에 가져가면 그쪽으로 화면이 흘러간다
+    [Header("Edge Pan (화면 끝 이동)")]
+    // 마우스를 화면 왼쪽·오른쪽 끝에 가져가면 그쪽으로 화면이 흘러간다 (설정 GameSettings.EdgePan, 기본 켜짐)
+    // 건설·철거 모드와 바닥 바꾸기 모드에서는 위·아래 끝으로도 움직인다
     // 화면 끝에서 이 비율(창 가로 대비) 안쪽까지가 화면 이동 구역
     [SerializeField] private float edgePanZoneRatio = 0.05f;
     // 화면 이동 구역의 최소 너비(px)
@@ -163,12 +163,18 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
-        if (InPlacementMode())
+        // 화면 둘러보기: 기본은 마우스를 게임 창 왼쪽·오른쪽 끝에 대면 그쪽으로 움직인다 (끌기로는 움직이지 않음)
+        //   설정에서 '화면 끝 이동'을 끄면 화면 끝에 대도 움직이지 않고, 예전처럼 좌클릭으로 끌어서 둘러본다
+        //   건설·바닥 바꾸기 중에는 좌클릭이 놓기·칠하기에 쓰이므로 끌기로는 절대 움직이지 않는다 (위·아래 끝으로도 움직일 수 있다)
+        bool placing = InPlacementMode();
+
+        if (placing || GameSettings.EdgePan)
         {
-            // 건설·바닥 바꾸기 중: 끌기로 화면을 움직이지 않고, 화면 끝에 마우스를 대면 움직인다
             isPanPointerDown = false;
             isDragging = false;
-            HandleEdgePan();
+
+            if (GameSettings.EdgePan)
+                HandleEdgePan(placing);
         }
         else
         {
@@ -272,8 +278,9 @@ public class CameraFollow : MonoBehaviour
         return TilePainter.IsActive || (buildingModeManager != null && buildingModeManager.IsBuildMode);
     }
 
-    /// <summary>마우스가 게임 창의 왼쪽·오른쪽 끝에 있으면 그쪽으로 화면을 움직인다. 끝에 가까울수록 빠르다.</summary>
-    private void HandleEdgePan()
+    /// <summary>마우스가 게임 창의 왼쪽·오른쪽 끝에 있으면 그쪽으로 화면을 움직인다. 끝에 가까울수록 빠르다.
+    /// vertical 이면 위·아래 끝으로도 움직인다 (건설·바닥 바꾸기 중: 평소에는 카메라가 캐릭터를 세로로 따라가므로 좌우만)</summary>
+    private void HandleEdgePan(bool vertical)
     {
         if (cam == null || Mouse.current == null || !Application.isFocused)
             return;
@@ -295,6 +302,9 @@ public class CameraFollow : MonoBehaviour
         // 확대해서 맵 세로가 다 보이지 않으면 위·아래 끝으로도 움직인다 (창이 낮으므로 구역은 세로의 일정 비율)
         float zoneY = Mathf.Max(10f, Screen.height * 0.1f);
         float directionY = 0f;
+
+        if (!vertical)
+            zoneY = -1f; // 위·아래 끝은 쓰지 않음
 
         if (mouse.y < zoneY)
             directionY = -(1f - mouse.y / zoneY);

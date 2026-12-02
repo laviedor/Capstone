@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 [Serializable]
 // 건설 목록에 등록할 건물 데이터와 프리팹을 한 쌍으로 저장한다.
@@ -11,6 +13,12 @@ public class ConstructionBuildingEntry
 }
 
 // 일반 건물 카드와 보유 중인 장식 카드를 건설 목록에 생성하고 갱신한다.
+//   목록은 [실외] [실내] 로 크게 나누고, 그 안에서 분류 칩으로 다시 나눈다 (BuildCatalog)
+//     실외: 전체 · 건물 · 환경물 · 울타리 · 장식품   /   실내: 전체 · 가구 · 장식품
+//   카드는 작은 타일(그림 + 이름)로 여러 줄의 격자에 놓고 위아래로 스크롤한다 (마우스 휠). 한 화면에 10개가 보인다
+//   타일을 누르면 오른쪽 상세 패널에 비용·생산량과 [건설하기] 가 나온다
+//   창을 열면 지금 있는 곳(마을 / 집 안)에 맞는 쪽([실외] / [실내])이 먼저 보인다. 다른 쪽도 눌러서 구경할 수 있다
+//   (이 배치는 게임이 시작될 때 코드로 만든다: 씬의 예전 분류 칩(전체·생산·특수·장식)과 가로 한 줄 목록을 대신한다)
 public class ConstructionListUI : MonoBehaviour
 {
     [Header("Building List")]
@@ -48,6 +56,33 @@ public class ConstructionListUI : MonoBehaviour
 
     private bool chipsSubscribed;
 
+    // ----- 분류와 격자 -----
+    private const float GridTop = 60f;       // 격자 위쪽 (위에 장소 칩 줄, 분류 칩 줄)
+    private const float FallbackHeight = 164f;
+    private const int Columns = 5;
+    private const float CellHeight = 48f;    // 두 줄(48 + 6 + 48)이 목록 높이(약 104) 안에 들어가게
+    private const float CellSpacing = 6f;
+    private const float ArtSize = 40f;
+
+    private static readonly Color ChipOnColor = new Color32(0x7A, 0x4F, 0x33, 0xFF);
+    private static readonly Color ChipOffColor = new Color32(0x7A, 0x4F, 0x33, 0x1E);
+
+    private class Chip
+    {
+        public Image background;
+        public TMP_Text label;
+    }
+
+    private BuildPlace place = BuildPlace.Outdoor;
+    private BuildCategory group = BuildCategory.Auto;
+    private bool? shownInHouse;   // 마지막으로 창을 열었을 때 집 안이었는지 (장소가 바뀌면 그쪽 탭으로)
+    private bool catalogBuilt;
+    private readonly Dictionary<BuildPlace, Chip> placeChips = new Dictionary<BuildPlace, Chip>();
+    private readonly Dictionary<BuildPlace, GameObject> groupRows = new Dictionary<BuildPlace, GameObject>();
+    private readonly Dictionary<(BuildPlace, BuildCategory), Chip> groupChips = new Dictionary<(BuildPlace, BuildCategory), Chip>();
+    private TMP_Text countText;
+    private TMP_Text emptyText;
+
     // 활성화될 때 장식 인벤토리 이벤트를 구독하고 장식 카드를 갱신한다.
     private void OnEnable()
     {
@@ -59,7 +94,18 @@ public class ConstructionListUI : MonoBehaviour
 
         SubscribeInventory();
         RefreshDecorationCards();
-        ApplyFilter(); // 집 안 / 마을에 따라 보이는 카드가 다르다
+
+        // 지금 있는 곳(마을 / 집 안)이 바뀌었으면 그쪽 탭부터 보여 준다
+        bool inHouse = BuildingRules.InHouse;
+
+        if (shownInHouse != inHouse)
+        {
+            shownInHouse = inHouse;
+            place = inHouse ? BuildPlace.Indoor : BuildPlace.Outdoor;
+            group = BuildCategory.Auto;
+        }
+
+        ApplyFilter();
     }
 
     // 초기 일반 건물 목록을 만들고 장식 목록을 동기화한다.
@@ -70,6 +116,7 @@ public class ConstructionListUI : MonoBehaviour
         if (content != null)
             ReversedDragScrollRect.Replace(content.GetComponentInParent<UnityEngine.UI.ScrollRect>(true));
 
+        BuildCatalogLayout();
         CreateBuildingList();
         SubscribeInventory();
         RefreshDecorationCards();
@@ -158,6 +205,7 @@ public class ConstructionListUI : MonoBehaviour
             );
 
             card.SetDetailPanel(detailUI);
+            if (catalogBuilt) card.ApplyCompactLayout(ArtSize);
             buildingCards.Add(card);
         }
 
@@ -251,65 +299,262 @@ public class ConstructionListUI : MonoBehaviour
             );
 
             card.SetDetailPanel(detailUI);
+            if (catalogBuilt) card.ApplyCompactLayout(ArtSize);
             decorationCards.Add(data, card);
         }
 
         ApplyFilter();
     }
 
-    // 분류 칩에 맞는 카드만 보여 주고, 선택이 없으면 첫 카드를 선택한다.
-    // 0: 전체, 1: 생산, 2: 특수, 3: 장식
+    // 지금 고른 장소([실외]/[실내])와 분류에 맞는 카드만 분류·이름 순서로 보여 주고, 선택이 없으면 첫 카드를 선택한다.
     private void ApplyFilter()
     {
-        int filter = categoryChips != null ? categoryChips.Selected : 0;
+        if (content == null)
+            return;
 
-        foreach (BuildingCardUI card in buildingCards)
-            SetCardVisible(card, filter);
+        var visible = new List<BuildingCardUI>();
 
-        foreach (BuildingCardUI card in decorationCards.Values)
-            SetCardVisible(card, filter);
+        foreach (BuildingCardUI card in AllCards())
+        {
+            bool show = Matches(card);
+            card.gameObject.SetActive(show);
+
+            if (show)
+                visible.Add(card);
+        }
+
+        visible.Sort((a, b) =>
+        {
+            int byGroup = BuildCatalog.SortKey(a.Data).CompareTo(BuildCatalog.SortKey(b.Data));
+            return byGroup != 0 ? byGroup : string.CompareOrdinal(a.Data.buildingName, b.Data.buildingName);
+        });
+
+        for (int i = 0; i < visible.Count; i++)
+            visible[i].transform.SetSiblingIndex(i);
+
+        RefreshChips(visible.Count);
 
         if (detailUI == null)
             return;
 
         detailUI.ClearIfHidden();
 
-        if (detailUI.SelectedCard != null)
+        if (detailUI.SelectedCard != null && detailUI.SelectedCard.gameObject.activeSelf)
             return;
 
-        foreach (Transform child in content)
-        {
-            BuildingCardUI card = child.GetComponent<BuildingCardUI>();
+        if (visible.Count > 0)
+            detailUI.Select(visible[0]);
+    }
 
-            if (card != null && card.gameObject.activeSelf && card.Data != null)
-            {
-                detailUI.Select(card);
-                break;
-            }
+    private IEnumerable<BuildingCardUI> AllCards()
+    {
+        foreach (BuildingCardUI card in buildingCards)
+        {
+            if (card != null && card.Data != null)
+                yield return card;
+        }
+
+        foreach (BuildingCardUI card in decorationCards.Values)
+        {
+            if (card != null && card.Data != null)
+                yield return card;
         }
     }
 
-    private static void SetCardVisible(BuildingCardUI card, int filter)
+    private bool Matches(BuildingCardUI card)
     {
-        if (card == null || card.Data == null)
+        if (BuildCatalog.PlaceOf(card.Data) != place)
+            return false;
+
+        return group == BuildCategory.Auto || BuildCatalog.CategoryOf(card.Data) == group;
+    }
+
+    // ----- 분류 칩과 격자 만들기 (게임 시작 때 한 번) -----
+
+    private void BuildCatalogLayout()
+    {
+        if (catalogBuilt || content == null)
             return;
 
-        bool visible;
+        ScrollRect scroll = content.GetComponentInParent<ScrollRect>(true);
 
-        switch (filter)
+        if (scroll == null)
+            return;
+
+        catalogBuilt = true;
+
+        // 예전 분류 칩(전체·생산·특수·장식)은 숨긴다
+        if (categoryChips != null)
+            categoryChips.gameObject.SetActive(false);
+
+        RectTransform scrollRect = (RectTransform)scroll.transform;
+        RectTransform panel = (RectTransform)scrollRect.parent;
+        float panelHeight = panel.rect.height > 1f ? panel.rect.height : FallbackHeight;
+        float width = scrollRect.sizeDelta.x > 1f ? scrollRect.sizeDelta.x : 480f;
+
+        // 목록: 분류 칩 두 줄 아래, 창 아래 끝까지. 위아래로 스크롤 (마우스 휠)
+        scrollRect.anchorMin = scrollRect.anchorMax = new Vector2(0f, 1f);
+        scrollRect.pivot = new Vector2(0f, 1f);
+        scrollRect.anchoredPosition = new Vector2(scrollRect.anchoredPosition.x, -GridTop);
+        scrollRect.sizeDelta = new Vector2(width, Mathf.Max(60f, panelHeight - GridTop));
+
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 24f;
+
+        if (scroll.horizontalScrollbar != null)
         {
-            case 1: visible = card.Data.buildingType == BuildingType.Production; break;
-            case 2: visible = card.Data.buildingType == BuildingType.Special; break;
-            case 3: visible = card.Data.buildingType == BuildingType.Decoration; break;
-            default: visible = true; break;
+            scroll.horizontalScrollbar.gameObject.SetActive(false);
+            scroll.horizontalScrollbar = null;
         }
 
-        // 지금 있는 곳에 놓을 수 없는 종류는 숨긴다 (집 안: 장식·특수만 / 마을: 집 안 전용 가구 제외)
-        if (BuildingRules.InHouse && !BuildingRules.IsInteriorType(card.Data.buildingType))
-            visible = false;
-        else if (!BuildingRules.InHouse && card.Data.houseOnly)
-            visible = false;
+        if (scroll.viewport != null)
+        {
+            scroll.viewport.anchorMin = Vector2.zero;
+            scroll.viewport.anchorMax = Vector2.one;
+            scroll.viewport.offsetMin = Vector2.zero;
+            scroll.viewport.offsetMax = Vector2.zero;
+        }
 
-        card.gameObject.SetActive(visible);
+        // 격자: 한 줄에 Columns 개, 위에서부터 채운다
+        RectTransform contentRect = (RectTransform)content;
+        contentRect.anchorMin = new Vector2(0f, 1f);
+        contentRect.anchorMax = new Vector2(1f, 1f);
+        contentRect.pivot = new Vector2(0.5f, 1f);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = Vector2.zero;
+
+        foreach (LayoutGroup old in content.GetComponents<LayoutGroup>())
+            DestroyImmediate(old);
+
+        GridLayoutGroup grid = content.gameObject.AddComponent<GridLayoutGroup>();
+        float cellWidth = Mathf.Floor((width - 8f - CellSpacing * (Columns - 1)) / Columns);
+        grid.cellSize = new Vector2(cellWidth, CellHeight);
+        grid.spacing = new Vector2(CellSpacing, CellSpacing);
+        grid.padding = new RectOffset(2, 2, 2, 2);
+        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        grid.childAlignment = TextAnchor.UpperLeft;
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = Columns;
+
+        ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
+        if (fitter == null) fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // 비었을 때 안내
+        emptyText = CozyRuntimeUI.Text(scrollRect, "EmptyText", "이 분류에는 아직 없어요", 11f, CozyRuntimeUI.Muted,
+            TextAlignmentOptions.Center, false);
+        CozyRuntimeUI.Stretch(emptyText.rectTransform, 0f, 0f, 0f, 0f);
+        emptyText.gameObject.SetActive(false);
+
+        // 첫 줄: [건설|철거] 옆에 [실외] [실내], 오른쪽 끝에 개수
+        float placeX = 160f;
+        placeChips[BuildPlace.Outdoor] = MakeChip(panel, BuildCatalog.PlaceName(BuildPlace.Outdoor), placeX, 0f, 56f, 28f, 12.5f,
+            () => SelectPlace(BuildPlace.Outdoor));
+        placeChips[BuildPlace.Indoor] = MakeChip(panel, BuildCatalog.PlaceName(BuildPlace.Indoor), placeX + 60f, 0f, 56f, 28f, 12.5f,
+            () => SelectPlace(BuildPlace.Indoor));
+
+        countText = CozyRuntimeUI.Text(panel, "CatalogCount", "", 11f, CozyRuntimeUI.Muted, TextAlignmentOptions.MidlineRight, false);
+        CozyRuntimeUI.TopLeft(countText.rectTransform, width - 80f, 0f, 78f, 28f);
+
+        // 둘째 줄: 장소마다 분류 칩
+        CreateGroupRow(panel, BuildPlace.Outdoor, BuildCatalog.OutdoorGroups);
+        CreateGroupRow(panel, BuildPlace.Indoor, BuildCatalog.IndoorGroups);
+    }
+
+    private void CreateGroupRow(RectTransform panel, BuildPlace rowPlace, BuildCategory[] groups)
+    {
+        RectTransform row = CozyRuntimeUI.Rect(panel, "Groups_" + rowPlace);
+        CozyRuntimeUI.TopLeft(row, 0f, 32f, 400f, 24f);
+        groupRows[rowPlace] = row.gameObject;
+
+        float x = 0f;
+
+        foreach (BuildCategory g in groups)
+        {
+            BuildCategory captured = g;
+            string text = BuildCatalog.GroupName(g);
+            float w = 18f + text.Length * 12f;
+            groupChips[(rowPlace, g)] = MakeChip(row, text, x, 0f, w, 24f, 11f, () => SelectGroup(captured));
+            x += w + 4f;
+        }
+    }
+
+    private Chip MakeChip(Transform parent, string text, float x, float y, float w, float h, float size, Action onClick)
+    {
+        Image background = CozyRuntimeUI.Image(parent, "Chip_" + text, "rounded_white", ChipOffColor, true);
+        background.color = ChipOffColor;
+        CozyRuntimeUI.TopLeft(background.rectTransform, x, y, w, h);
+
+        Button button = background.gameObject.AddComponent<Button>();
+        button.targetGraphic = background;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => onClick());
+
+        TMP_Text label = CozyRuntimeUI.Text(background.transform, "Label", text, size, CozyRuntimeUI.Wood,
+            TextAlignmentOptions.Center, true);
+        CozyRuntimeUI.Stretch(label.rectTransform, 2f, 0f, 2f, 0f);
+
+        return new Chip { background = background, label = label };
+    }
+
+    private void SelectPlace(BuildPlace newPlace)
+    {
+        if (place == newPlace)
+            return;
+
+        place = newPlace;
+        group = BuildCategory.Auto;
+        ResetScroll();
+        ApplyFilter();
+    }
+
+    private void SelectGroup(BuildCategory newGroup)
+    {
+        if (group == newGroup)
+            return;
+
+        group = newGroup;
+        ResetScroll();
+        ApplyFilter();
+    }
+
+    private void ResetScroll()
+    {
+        ScrollRect scroll = content != null ? content.GetComponentInParent<ScrollRect>(true) : null;
+
+        if (scroll != null)
+            scroll.verticalNormalizedPosition = 1f;
+    }
+
+    // 고른 칩은 진한 나무색, 나머지는 옅게. 고른 장소의 분류 줄만 보인다
+    private void RefreshChips(int shownCount)
+    {
+        if (!catalogBuilt)
+            return;
+
+        foreach (var pair in placeChips)
+            Paint(pair.Value, pair.Key == place);
+
+        foreach (var pair in groupRows)
+            pair.Value.SetActive(pair.Key == place);
+
+        foreach (var pair in groupChips)
+            Paint(pair.Value, pair.Key.Item1 == place && pair.Key.Item2 == group);
+
+        if (countText != null)
+            countText.text = shownCount + "개";
+
+        if (emptyText != null)
+            emptyText.gameObject.SetActive(shownCount == 0);
+    }
+
+    private static void Paint(Chip chip, bool on)
+    {
+        chip.background.color = on ? ChipOnColor : ChipOffColor;
+        chip.label.color = on ? CozyRuntimeUI.Cream : CozyRuntimeUI.Wood;
     }
 }

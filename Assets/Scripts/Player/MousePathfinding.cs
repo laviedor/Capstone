@@ -246,7 +246,8 @@ public class MousePathfinding : MonoBehaviour
         }
 
         // 누른 채로 일정 거리 이상 움직였다면 화면 드래그(둘러보기)이므로 이동하지 않는다
-        if (isLeftClickPending && Mouse.current.leftButton.isPressed)
+        //   (화면 끝 이동을 쓰는 동안에는 끌어도 화면이 움직이지 않으므로, 조금 움직이며 눌러도 클릭으로 본다)
+        if (isLeftClickPending && Mouse.current.leftButton.isPressed && !GameSettings.EdgePan)
         {
             float dragThreshold =
                 cameraFollow != null ? cameraFollow.DragThresholdPixels : 8f;

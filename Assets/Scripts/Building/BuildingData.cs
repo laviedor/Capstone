@@ -51,6 +51,10 @@ public class BuildingData : ScriptableObject
     //           서버도 같은 값으로 검사한다 (Tools > Export Server Data 로 내보내기)
     public bool houseOnly;
 
+    [Header("Build Menu Category")]
+    // 변수 설명: 건설 창에서 보일 분류 (실외: 건물·환경물·울타리·장식품 / 실내: 가구·장식품). Auto 면 종류와 id 로 자동 분류 (BuildCatalog)
+    public BuildCategory category = BuildCategory.Auto;
+
     // 장식 아이템(채집 보상 등으로 얻어 인벤토리에 있는 것)을 1개 써서 놓는 장식인지.
     //   장식인데 건설 비용이 적혀 있으면(예: 집 안 가구) 일반 건물처럼 자원을 내고 바로 놓는다 (철거하면 자원 90% 환급)
     public bool UsesDecorationItem =>

@@ -101,6 +101,50 @@ public class BuildingCardUI : MonoBehaviour
         cardButton.onClick.AddListener(OnCardClicked);
     }
 
+    // 작은 타일 모양으로 바꾼다 (건설 창의 격자 목록용): 왼쪽에 그림, 오른쪽에 이름 두 줄. 비용·보유량과 종류 표시는
+    // 오른쪽 상세 패널에서 보여 주므로 숨긴다. 크기는 격자(GridLayoutGroup)가 정한다
+    public void ApplyCompactLayout(float artSize)
+    {
+        RectTransform artRect = artBackground != null ? artBackground.rectTransform : null;
+
+        if (artRect != null)
+        {
+            artRect.anchorMin = artRect.anchorMax = new Vector2(0f, 0.5f);
+            artRect.pivot = new Vector2(0f, 0.5f);
+            artRect.anchoredPosition = new Vector2(4f, 0f);
+            artRect.sizeDelta = new Vector2(artSize, artSize);
+        }
+
+        if (buildingImage != null)
+        {
+            RectTransform imageRect = buildingImage.rectTransform;
+            imageRect.anchorMin = imageRect.anchorMax = new Vector2(0.5f, 0.5f);
+            imageRect.pivot = new Vector2(0.5f, 0.5f);
+            imageRect.anchoredPosition = Vector2.zero;
+            imageRect.sizeDelta = new Vector2(artSize - 6f, artSize - 6f);
+        }
+
+        if (typeText != null)
+            typeText.transform.parent.gameObject.SetActive(false);
+
+        if (buildingCostText != null)
+            buildingCostText.gameObject.SetActive(false);
+
+        if (buildingNameText != null)
+        {
+            RectTransform nameRect = buildingNameText.rectTransform;
+            nameRect.anchorMin = new Vector2(0f, 0f);
+            nameRect.anchorMax = new Vector2(1f, 1f);
+            nameRect.pivot = new Vector2(0.5f, 0.5f);
+            nameRect.offsetMin = new Vector2(artSize + 8f, 3f);
+            nameRect.offsetMax = new Vector2(-4f, -3f);
+            buildingNameText.fontSize = 10.5f;
+            buildingNameText.textWrappingMode = TextWrappingModes.Normal;
+            buildingNameText.overflowMode = TextOverflowModes.Ellipsis;
+            buildingNameText.alignment = TextAlignmentOptions.MidlineLeft;
+        }
+    }
+
     // 상세 패널을 연결한다. 연결 후에는 카드 클릭이 '선택'으로 동작한다.
     public void SetDetailPanel(ConstructionDetailUI detail)
     {
