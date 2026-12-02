@@ -170,8 +170,9 @@ public class QuickMenuHUD : MonoBehaviour
 
     private void Update()
     {
-        // 로그인하기 전(로그인 화면)에는 숨긴다
-        bool visible = !string.IsNullOrEmpty(LoginUI.Username) && inventoryUI != null;
+        // 로그인하기 전(로그인 화면)에는 숨긴다.
+        // 채팅 화면(광장 채팅, 1:1 채팅)이 열려 있는 동안에도 숨긴다 (그 화면의 [보내기], [닫기] 버튼이 같은 자리에 있다)
+        bool visible = !string.IsNullOrEmpty(LoginUI.Username) && inventoryUI != null && !ChatScreen.AnyOpen;
 
         if (group.gameObject.activeSelf != visible)
             group.gameObject.SetActive(visible);

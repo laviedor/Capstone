@@ -30,7 +30,7 @@ const { MAX_NICKNAME_LENGTH, MAX_CHAT_LENGTH } = require('./config');
 //   POST   /friends/requests/:id/cancel      내가 유저 :id 에게 보낸 친구 요청 취소 -> { ok: true }
 //   DELETE /friends/:id                      친구 삭제 (서로의 목록에서 지워짐, 마을 구경 중이면 돌려보냄) -> { ok: true }
 //   GET    /friends/:id/messages?after=ID    그 친구와의 1:1 채팅 (ID 뒤의 것만, 없으면 최근 것), 읽음 처리
-//            -> { status: 'ok', messages: [{ id, sender, text }] }   sender 는 보낸 유저 id
+//            -> { status: 'ok', messages: [{ id, sender, text, at }] }   sender 는 보낸 유저 id, at 은 보낸 시각 (1970년부터의 초)
 //               403 { status: 'not_friend' }
 //   POST   /friends/:id/messages { text }    1:1 채팅 보내기
 //            -> { status: 'ok', message: { id, sender, text } }

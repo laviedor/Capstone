@@ -184,11 +184,12 @@ async function addMessage(senderId, receiverId, text) {
   return { id: result.insertId, sender: senderId, text };
 }
 
-// 친구와 주고받은 1:1 채팅 [{ id, sender, text }] (오래된 것부터), 받은 메시지는 읽은 것으로 표시
+// 친구와 주고받은 1:1 채팅 [{ id, sender, text, at }] (오래된 것부터), 받은 메시지는 읽은 것으로 표시
 //   afterId 보다 뒤의 메시지 중 최근 DM_PAGE_SIZE 개 (처음 열 때는 afterId = 0)
+//   at: 보낸 시각 (1970년부터의 초). 클라이언트가 줄 앞에 [시:분] 으로, 날짜가 바뀌는 곳에는 날짜 줄로 보여 준다
 async function messages(userId, friendId, afterId) {
   const [rows] = await pool.query(
-    `SELECT id, sender_id AS sender, text FROM direct_messages
+    `SELECT id, sender_id AS sender, text, FLOOR(UNIX_TIMESTAMP(created_at)) AS sent FROM direct_messages
       WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)) AND id > ?
       ORDER BY id DESC LIMIT ?`,
     [userId, friendId, friendId, userId, afterId, DM_PAGE_SIZE],
@@ -197,7 +198,7 @@ async function messages(userId, friendId, afterId) {
     'UPDATE direct_messages SET read_at = UTC_TIMESTAMP(3) WHERE receiver_id = ? AND sender_id = ? AND read_at IS NULL',
     [userId, friendId],
   );
-  return rows.reverse();
+  return rows.reverse().map((r) => ({ id: r.id, sender: r.sender, text: r.text, at: Number(r.sent) || 0 }));
 }
 
 module.exports = {
