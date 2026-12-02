@@ -1,20 +1,22 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 오른쪽 위 도구 줄의 [친구] 버튼과 그 아래에 열리는 창. 1:1 채팅도 이 창에서 한다
+// 오른쪽 위 도구 줄의 [친구] 버튼과 그 아래에 열리는 친구 창, 그리고 친구와의 1:1 채팅 화면
 //   (예전의 [1:1 채팅] 버튼은 숨긴다: 친구 목록에서 친구 이름을 더블클릭하면 그 친구와의 1:1 채팅이 열린다)
 //   [친구]: 닉네임으로 친구 요청을 보내고, 받은 요청을 [수락]/[거절]한다 (상대가 수락해야 친구가 된다)
 //           친구 목록에서 [방문]으로 그 친구의 마을 구경, [삭제]로 친구 삭제. 보낸 요청은 [취소]할 수 있다
 //           버튼에는 받은 친구 요청 수와 안 읽은 1:1 메시지 수를 더해 괄호로 표시한다: 친구 (1)
-//   1:1 채팅: 친구 이름을 더블클릭하면 그 친구와 둘이서만 주고받는 채팅. [←] 로 친구 목록으로 돌아간다. 어느 월드에 있든 접속한 모두에게 보이는
-//               광장 채팅(ChatUI)과 달리 서버 DB 에 남아서, 상대가 접속해 있지 않아도 보낼 수 있고 다음에 열면 이어서 보인다
-//               버튼에는 안 읽은 메시지 수가 괄호로 표시된다: 1:1 채팅 (1)
+//   1:1 채팅: 친구 이름을 더블클릭하면 친구 창은 닫히고, 그 친구와 둘이서만 주고받는 채팅 화면이 열린다
+//               광장 채팅과 같은 모양이다: 게임 창 전체를 덮는 반투명한 화면에 [시:분] 이름: 내용 (ChatScreen). Enter 로 보내고 Esc 나 [닫기]로 닫는다
+//               어느 월드에 있든 접속한 모두에게 보이는 광장 채팅(ChatUI)과 달리 서버 DB 에 남아서, 상대가 접속해 있지 않아도 보낼 수 있고
+//               다음에 열면 이어서 보인다 (날짜가 바뀌는 곳에는 날짜 줄이 들어간다). 광장이 아닌 곳(내 마을, 친구 마을)에서도 열 수 있다
+//               예전에 친구 창 안에 있던 작은 채팅 화면(chatView)은 쓰지 않고 숨겨 둔다 (글꼴만 가져다 쓴다)
 //   서버가 채팅 연결(ChatClient)로 알림을 주면 FriendApi 로 새 메시지나 친구 목록, 친구 요청을 다시 받아 온다
-//   다른 플레이어를 우클릭하면 뜨는 메뉴(PlayerContextMenu)도 여기의 목록으로 관계를 보고, 요청/취소/수락/거절/1:1 채팅 열기/친구 삭제를 여기에 맡긴다
+//   다른 플레이어를 우클릭하면 뜨는 메뉴(PlayerContextMenu)도 여기의 목록으로 관계를 보고, 요청/취소/수락/거절/1:1 채팅 열기/마을 방문/친구 삭제를 여기에 맡긴다
+//   (그 메뉴는 캐릭터를 우클릭하거나 채팅 화면에서 이름을 우클릭하면 뜬다)
 // (await 뒤의 코드는 Unity 메인 스레드에서 이어서 실행됨)
 public class FriendUI : MonoBehaviour
 {
@@ -24,7 +26,7 @@ public class FriendUI : MonoBehaviour
     [SerializeField] private Button dmButton;       // [1:1 채팅]
     [SerializeField] private Text dmButtonText;     // 안 읽은 메시지 수 표시
     [SerializeField] private GameObject friendPanel;
-    [SerializeField] private GameObject chatPanel;  // 광장 채팅창 (같은 자리에 뜨므로 이 창을 열면 닫음)
+    [SerializeField] private GameObject chatPanel;  // 광장 채팅 화면 (친구 창을 열면 닫음)
 
     [Header("친구 / 대화 상대 목록")]
     [SerializeField] private GameObject listView;
@@ -37,6 +39,7 @@ public class FriendUI : MonoBehaviour
     [SerializeField] private FriendRowUI rowTemplate;
     [SerializeField] private Text emptyText;        // 목록이 비어 있을 때의 안내
 
+    // 예전에 친구 창 안에 있던 작은 1:1 채팅 화면: 지금은 숨기고 글꼴만 가져다 쓴다 (화면 전체용 채팅 화면은 ChatScreen 이 만든다)
     [Header("1:1 채팅")]
     [SerializeField] private GameObject chatView;
     [SerializeField] private Text chatTitleText;
@@ -53,12 +56,13 @@ public class FriendUI : MonoBehaviour
     private FriendApi.Friend[] incoming = new FriendApi.Friend[0]; // 나에게 친구 요청을 보낸 사람들 (수락, 거절 전)
     private FriendApi.Friend[] outgoing = new FriendApi.Friend[0]; // 내가 친구 요청을 보내 둔 사람들 (상대가 수락하기 전)
     private readonly List<FriendRowUI> rows = new List<FriendRowUI>();
-    private readonly Queue<string> lines = new Queue<string>();
     private readonly HashSet<long> answering = new HashSet<long>(); // 수락, 거절, 취소를 보내고 응답을 기다리는 상대 (두 번 눌러도 한 번만 처리)
     private Text friendButtonText;       // [친구] 버튼의 글자: 받은 친구 요청 수 표시
     private bool chatsMode;              // 창이 1:1 채팅 창인지 ([친구]로 열었으면 false)
-    private FriendApi.Friend chatFriend; // 1:1 채팅 화면의 친구 (목록 화면이면 null)
+    private ChatScreen chatScreen;       // 1:1 채팅 화면 (게임 창 전체를 덮는 반투명한 화면)
+    private FriendApi.Friend chatFriend; // 1:1 채팅 화면의 친구 (화면이 닫혀 있으면 null)
     private long lastMessageId;          // 화면에 보인 마지막 메시지 id, 이 뒤의 메시지만 받아 온다
+    private DateTime lastMessageDay;     // 화면에 보인 마지막 메시지의 날짜 (날짜가 바뀌는 곳에 날짜 줄을 넣는다)
     private int refreshId;               // 친구 목록 요청 번호 (늦게 도착한 이전 응답은 버림)
     private bool listLoaded;             // 로그인한 뒤 목록을 한 번이라도 받았는지 (그 뒤에 새로 온 요청만 따로 안내)
 
@@ -68,19 +72,29 @@ public class FriendUI : MonoBehaviour
         dmButton.gameObject.SetActive(false);     // 1:1 채팅은 친구 창에서 (친구 이름 더블클릭)
         friendPanel.SetActive(false);
         rowTemplate.gameObject.SetActive(false);
+        chatView.SetActive(false);                // 예전의 창 안 채팅 화면은 쓰지 않는다
+        listView.SetActive(true);
         friendButtonText = friendButton.GetComponentInChildren<Text>(true);
         statusText.text = "";
-        messagesText.text = "";
         nicknameInput.characterLimit = FriendApi.MaxNicknameLength;
-        messageInput.characterLimit = ChatMessage.MaxTextLength;
+        BuildChatScreen();
 
         friendButton.onClick.AddListener(() => TogglePanel(false));
         dmButton.onClick.AddListener(() => TogglePanel(true));
         addButton.onClick.AddListener(Add);
         nicknameInput.onSubmit.AddListener(_ => Add()); // Enter로 요청 보내기
-        backButton.onClick.AddListener(BackToList);
-        sendButton.onClick.AddListener(Send);
-        messageInput.onSubmit.AddListener(_ => Send()); // Enter로 전송
+    }
+
+    // 1:1 채팅 화면을 만든다: 광장 채팅 화면과 같은 캔버스의 맨 아래에 놓여, 도구 줄과 친구 창, 알림보다 아래에 그려진다
+    void BuildChatScreen()
+    {
+        Transform canvas = chatPanel != null ? chatPanel.transform.parent : friendPanel.transform.parent;
+        GameObject panel = CozyRuntimeUI.Rect(canvas, "DirectChatPanel").gameObject;
+        panel.SetActive(false);
+
+        chatScreen = ChatScreen.Build(panel, messagesText != null ? messagesText.font : null, maxLines, ChatMessage.MaxTextLength);
+        chatScreen.Submitted += Send;
+        chatScreen.Closed += OnChatClosed;
     }
 
     void OnEnable()
@@ -199,8 +213,6 @@ public class FriendUI : MonoBehaviour
             return;
         }
 
-        friendPanel.SetActive(true);
-        if (chatPanel != null) chatPanel.SetActive(false);
         OpenChat(friend);
         Refresh();
     }
@@ -218,6 +230,26 @@ public class FriendUI : MonoBehaviour
         AskRemove(friend, true);
     }
 
+    // 그 친구의 마을로 구경 간다 (친구 창의 [방문]과 같다)
+    public void VisitFriend(long userId, string nickname)
+    {
+        FriendApi.Friend friend = FindIn(friends, userId, nickname);
+        if (friend == null)
+        {
+            Toast.Show("친구의 마을만 방문할 수 있습니다.");
+            Refresh();
+            return;
+        }
+        Visit(friend);
+    }
+
+    // 그 친구의 유저 id (친구가 아니면 0). 닉네임만 아는 경우(광장 채팅의 이름)에 누구인지 알아낼 때 쓴다
+    public long FriendIdOf(long userId, string nickname)
+    {
+        FriendApi.Friend friend = FindIn(friends, userId, nickname);
+        return friend != null ? friend.id : 0;
+    }
+
     // chats: [1:1 채팅] 버튼이면 true, [친구] 버튼이면 false. 같은 버튼을 다시 누르면 닫힘
     void TogglePanel(bool chats)
     {
@@ -229,20 +261,11 @@ public class FriendUI : MonoBehaviour
 
         chatsMode = chats;
         friendPanel.SetActive(true);
+        // 채팅 화면(광장, 1:1)이 열려 있었으면 닫는다: 친구 창과 채팅 화면은 한 번에 하나만 쓴다
         if (chatPanel != null) chatPanel.SetActive(false);
+        chatScreen.Close();
 
-        if (chats && chatFriend != null)
-        {
-            // 보던 1:1 채팅을 이어서 보여 줌
-            listView.SetActive(false);
-            chatView.SetActive(true);
-            LoadMessages();
-            messageInput.ActivateInputField();
-        }
-        else
-        {
-            ShowList("");
-        }
+        ShowList("");
         Refresh();
     }
 
@@ -250,9 +273,6 @@ public class FriendUI : MonoBehaviour
 
     void ShowList(string message)
     {
-        chatFriend = null;
-        chatView.SetActive(false);
-        listView.SetActive(true);
         addRow.SetActive(!chatsMode);
         listTitleText.gameObject.SetActive(chatsMode);
         // 안내할 것이 없으면 1:1 채팅 여는 법을 알려 준다
@@ -260,12 +280,6 @@ public class FriendUI : MonoBehaviour
             ? "친구 이름을 두 번 누르면 1:1 채팅이 열려요."
             : message;
         BuildRows();
-    }
-
-    void BackToList()
-    {
-        ShowList("");
-        Refresh();
     }
 
     // 서버에서 친구 목록(접속 여부, 안 읽은 메시지 수)과 친구 요청을 다시 받아 옴
@@ -298,9 +312,12 @@ public class FriendUI : MonoBehaviour
             }
             else
             {
-                // 상대가 친구를 삭제했거나 탈퇴함
-                string name = chatFriend.nickname;
-                ShowList($"{name}님과 더 이상 친구가 아닙니다.");
+                // 상대가 친구를 삭제했거나 탈퇴함: 1:1 채팅 화면을 닫고 알린다
+                string text = $"{chatFriend.nickname}님과 더 이상 친구가 아닙니다.";
+                chatScreen.Close();
+                chatFriend = null;
+                statusText.text = text;
+                Toast.Show(text);
             }
         }
 
@@ -489,6 +506,7 @@ public class FriendUI : MonoBehaviour
     void Visit(FriendApi.Friend friend)
     {
         friendPanel.SetActive(false);
+        chatScreen.Close(); // 1:1 채팅 화면에서 이름을 우클릭해 방문하는 경우: 마을이 보이게 닫는다
         WorldSync.Instance.Enter(friend.id);
     }
 
@@ -508,25 +526,36 @@ public class FriendUI : MonoBehaviour
             : ErrorText(result.Status, "친구를 삭제하지 못했습니다.");
         statusText.text = text;
         if (announce) Toast.Show(text);
+        // 그 친구와의 1:1 채팅 화면이 열려 있었으면 닫는다 (목록을 다시 받으면서 "더 이상 친구가 아닙니다" 안내가 또 뜨지 않게 먼저)
+        if (result.Status == 200 && chatFriend != null && chatFriend.id == friend.id) chatScreen.Close();
         Refresh();
     }
 
     // ---------- 1:1 채팅 ----------
 
+    // 그 친구와의 1:1 채팅 화면을 연다 (다른 친구와의 화면이 열려 있었으면 이 친구와의 대화로 바뀐다)
     void OpenChat(FriendApi.Friend friend)
     {
-        chatsMode = false; // 1:1 채팅은 친구 창 안에서 연다: [←] 를 누르면 친구 목록(친구 추가 칸 포함)으로 돌아간다
+        friendPanel.SetActive(false); // 채팅 화면은 게임 창 전체를 쓴다: 친구 창은 닫는다
+
         chatFriend = friend;
         lastMessageId = 0;
-        lines.Clear();
-        messagesText.text = "";
-        chatTitleText.text = friend.nickname + "님과의 대화";
-        messageInput.text = "";
-
-        listView.SetActive(false);
-        chatView.SetActive(true);
-        messageInput.ActivateInputField();
+        lastMessageDay = default;
+        chatScreen.Clear();
+        chatScreen.SetTitle($"{friend.nickname}님과의 1:1 채팅");
+        chatScreen.InputText = "";
+        chatScreen.Open(); // 광장 채팅 화면이 열려 있었으면 닫힌다
         LoadMessages();
+    }
+
+    // 1:1 채팅 화면이 닫힘 (Esc, [닫기], 친구 창이나 광장 채팅을 열어서, 친구의 마을을 방문해서 ...)
+    //   [내 마을], [광장]으로 옮기는 것만으로는 닫히지 않는다: 1:1 채팅은 어디에 있든 이어서 할 수 있다
+    void OnChatClosed()
+    {
+        if (this == null) return;
+
+        chatFriend = null;
+        UpdateButtonText(); // 보고 있던 대화의 새 메시지도 다시 버튼의 숫자에 들어간다
     }
 
     // 1:1 채팅 화면의 친구와 주고받은 메시지 중 아직 화면에 없는 것을 받아 와 보여 줌 (처음에는 최근 메시지)
@@ -535,12 +564,12 @@ public class FriendUI : MonoBehaviour
         long friendId = chatFriend.id;
         var result = await FriendApi.Messages(friendId, lastMessageId);
         if (this == null || LoggedOut(result.Status)) return;
-        if (chatFriend == null || chatFriend.id != friendId) return; // 그 사이 다른 화면으로 바뀜
+        if (chatFriend == null || chatFriend.id != friendId) return; // 그 사이 화면을 닫았거나 다른 친구와의 대화로 바뀜
 
         if (result.Status != 200 || result.Body == null)
         {
-            if (result.Body?.status == "not_friend") Refresh(); // 친구가 아니게 됨: 목록을 다시 받으면 목록 화면으로 돌아감
-            else AddLine(ErrorText(result.Status, "메시지를 불러오지 못했습니다."));
+            if (result.Body?.status == "not_friend") Refresh(); // 친구가 아니게 됨: 목록을 다시 받으면 화면이 닫히고 안내가 뜬다
+            else AddNotice(ErrorText(result.Status, "메시지를 불러오지 못했습니다."));
             return;
         }
 
@@ -548,20 +577,57 @@ public class FriendUI : MonoBehaviour
         {
             if (m.id <= lastMessageId) continue; // 동시에 보낸 다른 요청의 응답에서 이미 받음
             lastMessageId = m.id;
-            AddLine((m.sender == LoginUI.UserId ? "나" : chatFriend.nickname) + ": " + m.text);
+            AddMessage(m);
         }
 
         chatFriend.unread = 0; // 서버에서도 읽음 처리됨
         UpdateButtonText();
     }
 
-    async void Send()
+    // 메시지 한 줄: [시:분] 이름: 내용. 앞 줄과 날짜가 다르면 그 위에 날짜 줄을 넣는다
+    //   (보낸 시각을 알려 주지 않는 예전 서버의 메시지는 시각 없이 보여 준다)
+    void AddMessage(FriendApi.Message m)
     {
-        string text = messageInput.text.Trim();
-        if (text.Length == 0 || chatFriend == null) return;
+        bool mine = m.sender == LoginUI.UserId;
+        string time = null;
+
+        if (m.at > 0)
+        {
+            DateTime sent = DateTimeOffset.FromUnixTimeSeconds(m.at).LocalDateTime;
+            if (sent.Date != lastMessageDay)
+            {
+                lastMessageDay = sent.Date;
+                chatScreen.AddNotice(null, DayText(sent.Date), ChatScreen.DimColor);
+            }
+            time = ChatScreen.TimeText(sent);
+        }
+
+        chatScreen.AddLine(time, mine ? LoginUI.Username : chatFriend.nickname, mine, m.text, ChatScreen.TextColor);
+    }
+
+    // 날짜 줄: ── 오늘 ──, ── 12월 1일 ──, 해가 다르면 ── 2025년 12월 31일 ──
+    static string DayText(DateTime day)
+    {
+        DateTime today = DateTime.Now.Date;
+        string text = day == today ? "오늘"
+            : day.Year == today.Year ? $"{day.Month}월 {day.Day}일"
+            : $"{day.Year}년 {day.Month}월 {day.Day}일";
+        return $"── {text} ──";
+    }
+
+    // 보내지 못한 이유 같은 안내 (이름 없이 노란 글자로)
+    void AddNotice(string text)
+    {
+        chatScreen.AddNotice(ChatScreen.TimeText(DateTime.Now), text, ChatScreen.NoticeColor);
+    }
+
+    // 1:1 채팅 화면의 입력 칸에 적은 글을 보낸다 (Enter 나 [보내기])
+    async void Send(string text)
+    {
+        if (chatFriend == null) return;
 
         long friendId = chatFriend.id;
-        StartCoroutine(ClearInputNextFrame());
+        chatScreen.ClearInputNextFrame();
         var result = await FriendApi.SendMessage(friendId, text);
         if (this == null || LoggedOut(result.Status)) return;
         if (chatFriend == null || chatFriend.id != friendId) return;
@@ -572,17 +638,9 @@ public class FriendUI : MonoBehaviour
             return;
         }
 
-        if (result.Body?.status == "not_friend") AddLine("친구가 아니어서 보낼 수 없습니다.");
-        else AddLine(ErrorText(result.Status, "메시지를 보내지 못했습니다."));
-        if (messageInput.text.Length == 0) messageInput.text = text; // 다시 보낼 수 있게 되돌려 둠
-    }
-
-    // 한글 입력(IME) 조합 중에 Enter를 누르면 조합 중이던 글자가 다시 들어올 수 있어 한 프레임 뒤에 비움
-    IEnumerator ClearInputNextFrame()
-    {
-        yield return null;
-        messageInput.text = "";
-        messageInput.ActivateInputField();
+        if (result.Body?.status == "not_friend") AddNotice("친구가 아니어서 보낼 수 없습니다.");
+        else AddNotice(ErrorText(result.Status, "메시지를 보내지 못했습니다."));
+        if (chatScreen.InputText.Length == 0) chatScreen.InputText = text; // 다시 보낼 수 있게 되돌려 둠
     }
 
     // 친구(유저 id)가 1:1 채팅을 보냈다는 서버 알림
@@ -608,18 +666,7 @@ public class FriendUI : MonoBehaviour
     // 지금 이 친구와의 1:1 채팅 화면을 보고 있는지
     bool Viewing(long friendId)
     {
-        return friendPanel.activeInHierarchy && chatView.activeSelf && chatFriend != null && chatFriend.id == friendId;
-    }
-
-    void AddLine(string line)
-    {
-        lines.Enqueue(line);
-        while (lines.Count > maxLines) lines.Dequeue();
-        messagesText.text = string.Join("\n", lines);
-
-        if (!chatView.activeInHierarchy) return;
-        Canvas.ForceUpdateCanvases();
-        scrollRect.verticalNormalizedPosition = 0f;
+        return chatScreen.IsOpen && chatFriend != null && chatFriend.id == friendId;
     }
 
     // 버튼의 괄호 안 숫자: [1:1 채팅] 은 안 읽은 메시지 수 (지금 보고 있는 대화는 빼고), [친구] 는 받은 친구 요청 수

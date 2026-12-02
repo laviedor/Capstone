@@ -797,6 +797,7 @@ MonoBehaviour:
   noticeBar: {fileID: 681859639}
   noticeText: {fileID: 1855747343}
   noticeSeconds: 4
+  noticeGap: 8
 --- !u!114 &10752067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13637,10 +13638,18 @@ MonoBehaviour:
   minZoom: 1
   maxZoom: 8
   fitToMapBounds: 1
+  fitZoomDefault: 1.7
+  fitZoomMin: 1
+  fitZoomMax: 2.2
+  fitZoomStep: 0.15
+  fitZoomSmoothing: 12
   enableDragPan: 1
   dragThresholdPixels: 8
   horizontalScrollPanSpeed: 1
   returnToPlayerDelay: 5
+  edgePanZoneRatio: 0.05
+  edgePanMinZone: 28
+  edgePanSpeed: 2.4
 --- !u!1 &521286933
 GameObject:
   m_ObjectHideFlags: 0
@@ -23830,6 +23839,7 @@ MonoBehaviour:
   remotePlayerPrefab: {fileID: 2678785614915000751, guid: 58907589f16754046a4a14fe009b6531, type: 3}
   chatClient: {fileID: 902881547}
   timeout: 5
+  pickPadding: 6
 --- !u!114 &902881545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23873,6 +23883,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   chatPort: 7778
   reconnectDelay: 3
+  pingInterval: 5
+  receiveTimeout: 15
 --- !u!114 &902881548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42645,7 +42657,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1636281235}
   m_HandleRect: {fileID: 1636281234}
   m_Direction: 0
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -45069,6 +45081,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84557818ecf75b949a8a4f9c2e2b939c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  hideOnStart: 1
   playerResources: {fileID: 1673237390}
   woodText: {fileID: 759608043}
   stoneText: {fileID: 1672081219}
@@ -121445,6 +121458,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sendInterval: 0.05
   heartbeatInterval: 1
+  reliableInterval: 0.2
+  reliableHeartbeat: 2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

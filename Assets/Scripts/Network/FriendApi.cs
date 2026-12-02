@@ -25,6 +25,7 @@ public static class FriendApi
         public long id;
         public long sender; // 보낸 사람의 유저 id (LoginUI.UserId 와 같으면 내가 보낸 것)
         public string text;
+        public long at;     // 보낸 시각 (1970년부터의 초, UTC). 알려 주지 않는 예전 서버면 0
     }
 
     [Serializable]

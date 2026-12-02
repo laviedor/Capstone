@@ -114,25 +114,26 @@ public class WorldUI : MonoBehaviour
         float scale = Mathf.Max(noticeCanvas.scaleFactor, 0.0001f); // 이 캔버스의 단위 1 이 화면에서 몇 픽셀인지
         float lift = 0f; // 원래 자리에서 위로 올릴 높이 (픽셀)
 
+        // 원래 자리에 있을 때 안내가 차지하는 범위 (이미 올라가 있으면 그만큼 내려서 계산)
+        Rect notice = ScreenRect(noticeRect);
+        notice.y -= (noticeRect.anchoredPosition.y - noticeHomeY) * scale;
+        float gap = noticeGap * scale;
+
         if (buildHud == null) buildHud = FindFirstObjectByType<BuildModeHUD>();
         if (buildHud != null)
         {
-            // 원래 자리에 있을 때 안내가 차지하는 범위 (이미 올라가 있으면 그만큼 내려서 계산)
-            Rect notice = ScreenRect(noticeRect);
-            notice.y -= (noticeRect.anchoredPosition.y - noticeHomeY) * scale;
-            float gap = noticeGap * scale;
-
             foreach (Transform child in buildHud.transform)
             {
                 var part = child as RectTransform;
                 if (part == null || !part.gameObject.activeInHierarchy) continue; // 건설·철거 모드가 아니면 막대가 꺼져 있다
 
-                Rect hud = ScreenRect(part);
-                bool overlaps = notice.xMin < hud.xMax && hud.xMin < notice.xMax &&
-                                notice.yMin < hud.yMax + gap && hud.yMin < notice.yMax;
-                if (overlaps) lift = Mathf.Max(lift, hud.yMax + gap - notice.yMin);
+                lift = Mathf.Max(lift, LiftAbove(notice, ScreenRect(part), gap));
             }
         }
+
+        // 채팅 화면(광장 채팅, 1:1 채팅)이 열려 있으면 화면 아래의 입력 줄도 가리지 않게 그 위로 올린다
+        RectTransform chatInput = ChatScreen.OpenInputBar;
+        if (chatInput != null) lift = Mathf.Max(lift, LiftAbove(notice, ScreenRect(chatInput), gap));
 
         float y = noticeHomeY + lift / scale;
         Vector2 position = noticeRect.anchoredPosition;
@@ -140,6 +141,14 @@ public class WorldUI : MonoBehaviour
 
         position.y = y;
         noticeRect.anchoredPosition = position;
+    }
+
+    // 안내(notice)가 다른 것(other)과 겹치면, 그 바로 위(gap 만큼 띄워서)까지 올리는 데 필요한 높이 (픽셀). 겹치지 않으면 0
+    static float LiftAbove(Rect notice, Rect other, float gap)
+    {
+        bool overlaps = notice.xMin < other.xMax && other.xMin < notice.xMax &&
+                        notice.yMin < other.yMax + gap && other.yMin < notice.yMax;
+        return overlaps ? other.yMax + gap - notice.yMin : 0f;
     }
 
     // 화면에서 차지하는 범위 (픽셀, 왼쪽 아래가 원점)
