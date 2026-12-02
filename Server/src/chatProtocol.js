@@ -26,6 +26,8 @@ const { MAX_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_CELL, MAX_TOKEN_LENGTH, MAX_ZONE_L
 //                 { t: 'discard', item }            장식 아이템 1개 버리기 (item: 장식물 건물 종류)
 //                 { t: 'craft', item }              대장간에서 도구 만들기 (item: crafting.json 의 이름, 예: shovel)
 //                 { t: 'tile', x, y, tile }         내 마을 바닥 한 칸 바꾸기 (삽이 있어야 함. tile: 'dirt' 흙, 'grass' 잔디로 되돌림)
+//                 { t: 'shop_open' }                잡화점 진열 물건 보기 (서버가 shop 으로 답한다)
+//                 { t: 'shop_buy', idx }            잡화점 그 칸의 물건 사기 (골드로. 결과는 shop, res, notice 로 온다)
 //   서버 -> 클라  { t: 'chat', name, text }        어느 월드에 있든 모든 접속자에게 전달
 //                 { t: 'kick' }                    같은 계정(사용자명)이 다른 곳에서 로그인하거나 접속해 끊김.
 //                                                  받은 클라이언트는 다시 접속하지 않고 로그아웃해 로그인 화면으로 돌아간다
@@ -56,6 +58,9 @@ const { MAX_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_CELL, MAX_TOKEN_LENGTH, MAX_ZONE_L
 //                 { t: 'tiles', list: [{ x, y, tile }] }  지금 있는 월드의 바뀐 바닥 칸 전부 (목록에 없는 칸은 잔디)
 //                                                  (월드에 들어갈 때, 그리고 바닥 변경이 거절되어 화면을 다시 맞출 때)
 //                 { t: 'tile', x, y, tile }        같은 월드의 다른 사람이 바꾼 바닥 한 칸 (바꾼 사람에게는 보내지 않음)
+//                 { t: 'shop', endsIn, items: [{ idx, id, kind, amount, price, sold }] }  내 잡화점 진열 물건
+//                                                  endsIn: 다음 갱신까지 남은 초, kind: 'decoration' 장식 아이템 / 'resource' 자원,
+//                                                  price: 골드, sold: 이번 회차에 이미 산 칸
 
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 const isCell = v => Number.isInteger(v) && Math.abs(v) <= MAX_CELL;
@@ -111,6 +116,8 @@ function parse(line) {
   if (m.t === 'discard' && isId(m.item)) return { t: 'discard', item: m.item };
   if (m.t === 'craft' && isId(m.item)) return { t: 'craft', item: m.item };
   if (m.t === 'tile' && isCell(m.x) && isCell(m.y) && isId(m.tile)) return { t: 'tile', x: m.x, y: m.y, tile: m.tile };
+  if (m.t === 'shop_open') return { t: 'shop_open' };
+  if (m.t === 'shop_buy' && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < 64) return { t: 'shop_buy', idx: m.idx };
   return null;
 }
 
@@ -137,8 +144,9 @@ const position = p => toLine({ t: 'pos', name: p.name, id: p.id, x: p.x, y: p.y,
 const pong = () => toLine({ t: 'pong' });
 const tileList = list => toLine({ t: 'tiles', list });
 const tile = (x, y, type) => toLine({ t: 'tile', x, y, tile: type });
+const shop = view => toLine({ t: 'shop', endsIn: view.endsIn, items: view.items });
 
 module.exports = {
   parse, chat, kick, world, buildingList, build, demolish, move, left, resources, harvest, expedition, notice, dm, friends,
-  players, position, pong, tileList, tile, look,
+  players, position, pong, tileList, tile, look, shop,
 };

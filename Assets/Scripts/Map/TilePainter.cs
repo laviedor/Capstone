@@ -210,7 +210,7 @@ public class TilePainter : MonoBehaviour
         if (!CanPaintHere(out _) ||
             (buildingModeManager != null && buildingModeManager.IsBuildMode) ||
             (inventoryUI != null && inventoryUI.IsOpen) ||
-            CraftingUI.IsOpen)
+            CraftingUI.IsOpen || ShopUI.IsOpen)
         {
             Stop();
             return;

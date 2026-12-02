@@ -20,6 +20,7 @@ const { DEMOLISH_REFUND_RATE } = require('./config');
 //     count: 필드 하나에 있는 그 종류 노드 수 (채집 횟수 제한에 쓴다)
 //   expeditions.json { 채집 장소 이름: { seconds: 걸리는 시간, gold: 골드 보상, decorationChance: 장식물이 나올 확률 } }
 //   crafting.json    { 제작 아이템: { name, cost, max } }  대장간에서 만드는 도구 (예: 삽). 서버에서 직접 고치는 파일
+//   shop.json        { refreshHours, slots, items: [{ id, kind, amount, price, weight }] }  잡화점 물건 (서버에서 직접 고치는 파일)
 //   자원 이름은 소문자 (wood, stone, gold)
 const dataDir = path.join(__dirname, '..', 'data');
 const read = file => JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'));
@@ -39,6 +40,8 @@ const expeditions = readOptional('expeditions.json', {});
 // 제작법 (대장간): crafting.json { 아이템: { name, cost: { 자원: 수량 }, max: 가질 수 있는 최대 개수 } }
 //   서버가 직접 관리하는 파일이다 (Unity 에서 내보내지 않음). 클라이언트 CraftingRecipes.cs 의 값과 같게 유지한다
 const recipes = readOptional('crafting.json', {});
+// 잡화점: shop.json { refreshHours, slots, items } (서버에서 직접 고치는 파일, shop.js 가 쓴다)
+const shop = readOptional('shop.json', { items: [] });
 
 const isAmounts = v => v && typeof v === 'object' && Object.values(v).every(n => Number.isInteger(n) && n > 0);
 const isPositive = n => Number.isFinite(n) && n > 0;
@@ -114,4 +117,5 @@ module.exports = {
   expedition: area => own(expeditions, area),
   recipe: item => own(recipes, item),
   craftables: Object.keys(recipes),
+  shop,
 };

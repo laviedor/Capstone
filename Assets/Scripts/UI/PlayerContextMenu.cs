@@ -265,7 +265,7 @@ public class PlayerContextMenu : MonoBehaviour
         if (inventoryUI == null) inventoryUI = FindFirstObjectByType<InventoryUI>();
         if (buildingModeManager == null) buildingModeManager = FindFirstObjectByType<BuildingModeManager>();
         if ((inventoryUI != null && inventoryUI.IsOpen) || (buildingModeManager != null && buildingModeManager.IsBuildMode) ||
-            TilePainter.IsActive || CraftingUI.IsOpen)
+            TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen)
         {
             Close();
             return;

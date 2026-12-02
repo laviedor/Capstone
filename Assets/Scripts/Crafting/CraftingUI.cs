@@ -159,6 +159,8 @@ public class CraftingUI : MonoBehaviour
         if (inventoryUI != null && inventoryUI.IsOpen)
             inventoryUI.CloseInventory();
 
+        ShopUI.Close(); // 잡화점 창과 겹치지 않게
+
         window.gameObject.SetActive(true);
         openedAt = Time.unscaledTime;
         Refresh();

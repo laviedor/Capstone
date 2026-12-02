@@ -231,7 +231,7 @@ public class MousePathfinding : MonoBehaviour
         }
 
         // 바닥 바꾸기 모드(삽) 중에는 좌클릭이 칸 바꾸기용이고, 제작 창이 떠 있는 동안에도 이동하지 않는다
-        if (TilePainter.IsActive || CraftingUI.IsOpen)
+        if (TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen)
         {
             isLeftClickPending = false;
             return;
@@ -329,6 +329,13 @@ public class MousePathfinding : MonoBehaviour
                     CraftingUI.Open();
                     return;
                 }
+
+                // 잡화점을 눌렀다면 상점을 연다 (이동하지 않음)
+                if (ShopUI.IsShop(building) && building.IsPlaced)
+                {
+                    ShopUI.Open();
+                    return;
+                }
             }
 
             foreach (Collider2D hit in hitColliders)
@@ -372,6 +379,16 @@ public class MousePathfinding : MonoBehaviour
         lastClickedDoor = door;
         lastDoorClickTime = now;
         HouseMovePopup.Show(door, screenPosition);
+    }
+
+    /// <summary>목적지 표시를 치운다 (도착했거나 갈 수 없을 때). 살짝 작아지며 사라진다.</summary>
+    private void ClearDestinationMarker()
+    {
+        if (destinationMarker == null)
+            return;
+
+        DestinationMarkerStyle.Dismiss(destinationMarker);
+        destinationMarker = null;
     }
 
     /// <summary>경로 선과 목적지 마커를 제거한다.</summary>
@@ -682,6 +699,7 @@ public class MousePathfinding : MonoBehaviour
         if (path == null || path.Count == 0)
         {
             lineRenderer.positionCount = 0;
+            ClearDestinationMarker(); // 경로가 없어졌으니(도착, 갈 수 없음) 목적지 표시도 치운다
             return;
         }
 
@@ -712,6 +730,7 @@ public class MousePathfinding : MonoBehaviour
         if (lineRenderer.positionCount == 0)
         {
             remainingPathPoints.Clear();
+            ClearDestinationMarker();
             return;
         }
 
@@ -758,6 +777,7 @@ public class MousePathfinding : MonoBehaviour
         if (remainingPathPoints.Count == 0)
         {
             lineRenderer.positionCount = 0;
+            ClearDestinationMarker(); // 경로가 없어졌으니(도착, 갈 수 없음) 목적지 표시도 치운다
             return;
         }
 
@@ -813,6 +833,7 @@ public class MousePathfinding : MonoBehaviour
             if (lineRenderer != null)
             {
                 lineRenderer.positionCount = 0;
+                ClearDestinationMarker(); // 경로가 없어졌으니(도착, 갈 수 없음) 목적지 표시도 치운다
             }
 
             return;
@@ -863,6 +884,7 @@ public class MousePathfinding : MonoBehaviour
             if (lineRenderer != null)
             {
                 lineRenderer.positionCount = 0;
+                ClearDestinationMarker(); // 경로가 없어졌으니(도착, 갈 수 없음) 목적지 표시도 치운다
             }
 
             return;
@@ -910,6 +932,7 @@ public class MousePathfinding : MonoBehaviour
             if (lineRenderer != null)
             {
                 lineRenderer.positionCount = 0;
+                ClearDestinationMarker(); // 경로가 없어졌으니(도착, 갈 수 없음) 목적지 표시도 치운다
             }
         }
 

@@ -11,6 +11,7 @@ const gathering = require('./gathering');
 const catalog = require('./catalog');
 const crafting = require('./crafting');
 const tiles = require('./tiles');
+const shop = require('./shop');
 const positions = require('./positions');
 const { MAX_LINE_LENGTH, MULTIVERSE, CHAT_IDLE_TIMEOUT_MS, CHAT_IDLE_CHECK_MS } = require('./config');
 
@@ -32,6 +33,13 @@ const BUILD_REFUSED = {
   field: '필드에서는 건물을 지을 수 없습니다.',
   interior: '집 안에는 장식과 특수 건물만 놓을 수 있습니다.',
   houseOnly: '이 장식은 집 안에만 놓을 수 있습니다.',
+};
+
+const SHOP_REFUSED = {
+  unknown: '이미 바뀐 진열 물건입니다. 상점을 다시 확인해 주세요.',
+  sold: '이미 산 물건입니다.',
+  poor: '골드가 부족합니다.',
+  nodb: '서버 DB 업데이트가 필요해 지금은 살 수 없습니다.',
 };
 
 const CRAFT_REFUSED = {
@@ -238,6 +246,18 @@ function startChatServer(port) {
           socket.write(chatProtocol.notice(CRAFT_REFUSED[result]));
         }
         await sendResources(client);
+      } else if (msg.t === 'shop_open' || msg.t === 'shop_buy') {
+        if (client.userId === null) return refuse(client, '로그인해야 상점을 이용할 수 있습니다.');
+        if (msg.t === 'shop_buy') {
+          const { result, item } = await shop.buy(client.userId, msg.idx);
+          if (result === 'ok') {
+            console.log(`[상점] ${client.name} ${item.id} x${item.amount} (골드 ${item.price})`);
+          } else if (canWrite(client)) {
+            socket.write(chatProtocol.notice(SHOP_REFUSED[result]));
+          }
+          await sendResources(client);
+        }
+        if (canWrite(client)) socket.write(chatProtocol.shop(await shop.view(client.userId)));
       } else if (msg.t === 'tile') {
         if (client.userId === null) return refuseTile(client, '로그인해야 바닥을 바꿀 수 있습니다.');
         if (client.world !== client.userId) return refuseTile(client, '내 마을에서만 바닥을 바꿀 수 있습니다.');

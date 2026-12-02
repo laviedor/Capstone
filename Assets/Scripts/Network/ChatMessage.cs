@@ -49,6 +49,9 @@ public class ChatMessage
     public const string Players = "players";
     public const string Ping = "ping";
     public const string Pong = "pong";
+    public const string ShopOpen = "shop_open"; // 잡화점 진열 물건 보기
+    public const string ShopBuy = "shop_buy";   // 잡화점에서 사기
+    public const string Shop = "shop";          // 내 잡화점 진열 물건 (서버가 알려 줌)
     public const string Look = "look";     // 겉모습 (착용한 장비): 보낼 때 내 것, 받을 때 같이 있는 사람의 것
     public const string Craft = "craft";   // 대장간에서 도구 만들기
     public const string Tile = "tile";     // 바닥 한 칸 바꾸기 (보낼 때), 다른 사람이 바꾼 한 칸 (받을 때)
@@ -292,6 +295,34 @@ public class TileListMessage
 {
     public string t;
     public TileMessage[] list;
+}
+
+// 잡화점에서 그 칸의 물건 사기
+[Serializable]
+public class ShopBuyMessage
+{
+    public string t = ChatMessage.ShopBuy;
+    public int idx;
+}
+
+// 내 잡화점 진열 물건 (서버가 알려 줌)
+[Serializable]
+public class ShopMessage
+{
+    public string t;
+    public int endsIn;        // 다음 갱신까지 남은 시간(초)
+    public ShopItem[] items;
+}
+
+[Serializable]
+public class ShopItem
+{
+    public int idx;       // 칸 번호 (살 때 보낸다)
+    public string id;     // 장식물 건물 종류 또는 자원 이름 (wood, stone)
+    public string kind;   // "decoration" 장식 아이템, "resource" 자원
+    public int amount;    // 개수
+    public int price;     // 골드
+    public bool sold;     // 이번 회차에 이미 삼
 }
 
 // 1:1 채팅 알림 (dm)
