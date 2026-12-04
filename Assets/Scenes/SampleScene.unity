@@ -1711,6 +1711,8 @@ MonoBehaviour:
     buildingPrefab: {fileID: 35900659646554690, guid: 130955ead28734309a991c6afdc24984, type: 3}
   - buildingData: {fileID: 11400000, guid: f3b9258e1e3064f01b80fa391b42bdbb, type: 2}
     buildingPrefab: {fileID: 5724982775076720693, guid: 01a9fa57720a74972a70ae24ae05ee70, type: 3}
+  - buildingData: {fileID: 11400000, guid: 1fad59a37098cb24e8abc66810176779, type: 2}
+    buildingPrefab: {fileID: 8700421206147583721, guid: 9e5eb2cf960a4274f8878e39ec7ede70, type: 3}
   decorationDatabase: {fileID: 11400000, guid: 30a464995d718814eaff7b9ff03aa1bf, type: 2}
   content: {fileID: 1288907046}
   buildingCardPrefab: {fileID: 5333069430151081054, guid: c6ed61ed05e764046a22a02755da9aac, type: 3}
@@ -112338,6 +112340,7 @@ GameObject:
   - component: {fileID: 1856631775}
   - component: {fileID: 1856631774}
   - component: {fileID: 1856631776}
+  - component: {fileID: 1856631777}
   m_Layer: 5
   m_Name: FieldListPanel
   m_TagString: Untagged
@@ -112422,6 +112425,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   villageHereBadge: {fileID: 609870429}
+  mapCanvasGroup: {fileID: 1856631777}
+  lockedAlpha: 0.4
+--- !u!225 &1856631777
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856631772}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &1856923717
 GameObject:
   m_ObjectHideFlags: 0

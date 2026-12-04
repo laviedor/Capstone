@@ -306,6 +306,15 @@
     "harvest": { "gold": 12 },
     "harvestSeconds": 30
   },
+  "tiny_01": {
+    "name": "지도제작 건물",
+    "width": 4,
+    "height": 4,
+    "cost": { "gold": 200, "stone": 150, "wood": 300 },
+    "harvest": { "gold": 10 },
+    "harvestSeconds": 30,
+    "interior": true
+  },
   "town_hall": {
     "name": "마을회관",
     "width": 8,

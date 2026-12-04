@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4b5734dbf76b714c9bbd69053d0d5fc, type: 3}
+  m_Name: MapMarkers_House
+  m_EditorClassIdentifier: 
+  buildingID: tiny_01
+  buildingName: "\uC9C0\uB3C4\uC81C\uC791 \uAC74\uBB3C"
+  buildingIcon: {fileID: -7767040738954082616, guid: dbf843fc0720fa6428ebcb2fa5c5dbe6, type: 3}
+  buildingType: 1
+  width: 4
+  height: 4
+  constructionCosts:
+  - resourceType: 0
+    amount: 300
+  - resourceType: 1
+    amount: 150
+  - resourceType: 2
+    amount: 200
+  maxPerVillage: 0
+  houseOnly: 0
+  canInteract: 0
+  productions: []
+  productionInterval: 30
