@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 건설 창의 [타일] 탭: 삽으로 마을 바닥을 바꾼다.
-//   건설 창 위쪽에 [건설] [타일] 두 이름표가 생긴다. [타일] 을 누르면
+//   건설 창 위쪽에 [건설] [타일] [페인팅] 세 이름표가 생긴다. [페인팅] 내용은 PaintTabUI. [타일] 을 누르면
 //     ┌ 삽 안내 ┐ ┌ 잔디 ┐ ┌ 흙 ┐    바닥 종류 카드: 그림, 이름, 설명, [칠하기]
 //   [칠하기] 를 누르면 창이 닫히고 바닥 바꾸기 모드(TilePainter)가 켜진다: 칸을 클릭해 바꾸고, 우클릭으로 끝낸다
 //   삽이 없으면(대장간에서 만들기 전) 탭은 보이지만 카드가 잠겨 있고 안내만 보인다
@@ -50,14 +50,19 @@ public class TileTabUI : MonoBehaviour
     private GameObject buildingPanel;
     private Button buildTab;
     private Button tileTab;
+    private Button paintTab;
     private TabButtonVisual buildVisual;
     private TabButtonVisual tileVisual;
+    private TabButtonVisual paintVisual;
+    private PaintTabUI paintPanel;
     private GameObject panel;
     private TMP_Text infoTitle;
     private TMP_Text infoText;
     private Image infoIcon;
     private readonly List<Card> cards = new List<Card>();
-    private bool showTiles;
+    private enum Tab { Build, Tile, Paint }
+
+    private Tab tab = Tab.Build;
 
     // InventoryUI 가 Awake 에서 부른다
     public static void Ensure(InventoryUI inventory, GameObject buildingPanel, Button buildingTabButton)
@@ -80,6 +85,7 @@ public class TileTabUI : MonoBehaviour
 
         CreateTabs(buildingTabButton);
         CreatePanel();
+        paintPanel = PaintTabUI.Create(buildingPanel.transform.parent);
 
         inventoryUI.Changed += Refresh;
         ToolInventory.Changed += Refresh;
@@ -103,22 +109,29 @@ public class TileTabUI : MonoBehaviour
     {
         buildTab = buildingTabButton;
         buildVisual = buildingTabButton.GetComponent<TabButtonVisual>();
-        buildTab.onClick.AddListener(() => Select(false));
+        buildTab.onClick.AddListener(() => Select(Tab.Build));
 
-        GameObject clone = Instantiate(buildingTabButton.gameObject, buildingTabButton.transform.parent);
-        clone.name = "TileTabButton";
-        tileTab = clone.GetComponent<Button>();
-        tileTab.onClick.RemoveAllListeners();
-        tileTab.onClick.AddListener(() => Select(true));
-        tileVisual = clone.GetComponent<TabButtonVisual>();
+        tileTab = CloneTab(buildingTabButton, "TileTabButton", "타일", "Crafting/shovel_icon", Tab.Tile);
+        tileVisual = tileTab.GetComponent<TabButtonVisual>();
+        paintTab = CloneTab(buildingTabButton, "PaintTabButton", "페인팅", "Crafting/paintbrush_icon", Tab.Paint);
+        paintVisual = paintTab.GetComponent<TabButtonVisual>();
+    }
+
+    private Button CloneTab(Button source, string name, string text, string iconPath, Tab target)
+    {
+        GameObject clone = Instantiate(source.gameObject, source.transform.parent);
+        clone.name = name;
+        Button button = clone.GetComponent<Button>();
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(() => Select(target));
 
         TMP_Text label = clone.GetComponentInChildren<TMP_Text>(true);
 
         if (label != null)
-            label.text = "타일";
+            label.text = text;
 
         Transform glyph = clone.transform.Find("Cozy_TabIcon/Glyph");
-        Sprite icon = Resources.Load<Sprite>("Crafting/shovel_icon");
+        Sprite icon = Resources.Load<Sprite>(iconPath);
 
         if (glyph != null && icon != null && glyph.GetComponent<Image>() is Image image)
         {
@@ -127,11 +140,12 @@ public class TileTabUI : MonoBehaviour
         }
 
         clone.SetActive(false);
+        return button;
     }
 
-    private void Select(bool tiles)
+    private void Select(Tab target)
     {
-        showTiles = tiles;
+        tab = target;
         Refresh();
     }
 
@@ -142,18 +156,22 @@ public class TileTabUI : MonoBehaviour
                             inventoryUI.CurrentWindow == InventoryUI.Window.Building;
 
         tileTab.gameObject.SetActive(buildingOpen);
+        paintTab.gameObject.SetActive(buildingOpen);
 
         if (!buildingOpen)
         {
             panel.SetActive(false);
+            paintPanel.gameObject.SetActive(false);
             return;
         }
 
-        PlaceTab(buildTab, buildVisual, !showTiles, 0f);
-        PlaceTab(tileTab, tileVisual, showTiles, 102f);
+        PlaceTab(buildTab, buildVisual, tab == Tab.Build, 0f);
+        PlaceTab(tileTab, tileVisual, tab == Tab.Tile, 102f);
+        PlaceTab(paintTab, paintVisual, tab == Tab.Paint, 204f);
 
-        buildingPanel.SetActive(!showTiles);
-        panel.SetActive(showTiles);
+        buildingPanel.SetActive(tab == Tab.Build);
+        panel.SetActive(tab == Tab.Tile);
+        paintPanel.gameObject.SetActive(tab == Tab.Paint);
         RefreshCards();
     }
 

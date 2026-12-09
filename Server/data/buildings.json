@@ -39,17 +39,17 @@
     "name": "빨간 헛간",
     "width": 6,
     "height": 2,
-    "cost": { "stone": 30, "wood": 150 },
-    "harvest": { "wood": 15 },
-    "harvestSeconds": 30
+    "cost": { "stone": 60, "wood": 220 },
+    "harvest": { "wood": 70 },
+    "harvestSeconds": 900
   },
   "blacksmith": {
-    "name": "Blacksmith",
+    "name": "대장간",
     "width": 4,
     "height": 4,
-    "cost": { "stone": 100, "wood": 50 },
-    "harvest": { "stone": 10 },
-    "harvestSeconds": 30
+    "cost": { "stone": 180, "wood": 120 },
+    "harvest": { "stone": 40 },
+    "harvestSeconds": 600
   },
   "cart": {
     "name": "나무 수레",
@@ -64,90 +64,90 @@
     "name": "퀼트 침대",
     "width": 4,
     "height": 2,
-    "cost": {},
+    "cost": { "gold": 250, "wood": 120 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_bookshelf": {
     "name": "원목 책장",
     "width": 3,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 150, "wood": 100 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_catbed": {
     "name": "낮잠 고양이",
     "width": 2,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 180, "wood": 40 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_clock": {
     "name": "괘종시계",
     "width": 1,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 350, "wood": 60 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_gramophone": {
     "name": "축음기 서랍장",
     "width": 2,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 400, "wood": 80 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_lamp": {
     "name": "스탠드 조명",
     "width": 1,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 120, "wood": 30 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_monstera": {
     "name": "몬스테라 화분",
     "width": 2,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 100 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_sofa": {
     "name": "포근한 소파",
     "width": 4,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 300, "wood": 80 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decor_stove": {
     "name": "무쇠 난로",
     "width": 2,
     "height": 1,
-    "cost": {},
+    "cost": { "gold": 250, "stone": 150 },
     "harvest": {},
     "harvestSeconds": 0,
-    "decoration": true,
+    "interior": true,
     "houseOnly": true
   },
   "decoration_tree_01": {
@@ -226,59 +226,59 @@
     "name": "화덕 대장간",
     "width": 8,
     "height": 2,
-    "cost": { "stone": 150, "wood": 80 },
-    "harvest": { "stone": 12 },
-    "harvestSeconds": 30
+    "cost": { "stone": 300, "wood": 150 },
+    "harvest": {},
+    "harvestSeconds": 0
   },
   "hay_shed": {
     "name": "건초 창고",
     "width": 4,
     "height": 2,
-    "cost": { "wood": 70 },
-    "harvest": { "wood": 8 },
-    "harvestSeconds": 30
+    "cost": { "wood": 80 },
+    "harvest": {},
+    "harvestSeconds": 0
   },
   "market_shop": {
     "name": "잡화점",
     "width": 6,
     "height": 2,
-    "cost": { "stone": 40, "wood": 120 },
-    "harvest": { "gold": 15 },
-    "harvestSeconds": 30
+    "cost": { "gold": 100, "stone": 120, "wood": 250 },
+    "harvest": { "gold": 90 },
+    "harvestSeconds": 1200
   },
   "market_stall": {
     "name": "시장 가판대",
     "width": 4,
     "height": 2,
-    "cost": { "wood": 60 },
-    "harvest": { "gold": 8 },
-    "harvestSeconds": 30
+    "cost": { "wood": 100 },
+    "harvest": {},
+    "harvestSeconds": 0
   },
   "notice_board": {
     "name": "게시판",
     "width": 6,
     "height": 2,
-    "cost": { "wood": 50 },
-    "harvest": { "gold": 5 },
-    "harvestSeconds": 30,
+    "cost": { "wood": 60 },
+    "harvest": {},
+    "harvestSeconds": 0,
     "interior": true
   },
   "player_house": {
-    "name": "Player House",
+    "name": "내 집",
     "width": 4,
     "height": 4,
-    "cost": { "gold": 100, "wood": 100 },
-    "harvest": { "gold": 10 },
-    "harvestSeconds": 30,
+    "cost": { "gold": 50, "wood": 150 },
+    "harvest": { "gold": 20 },
+    "harvestSeconds": 600,
     "maxPerVillage": 1
   },
   "shop_001": {
-    "name": "Test Shop",
+    "name": "과일 가게",
     "width": 4,
     "height": 4,
-    "cost": { "stone": 50, "wood": 100 },
-    "harvest": { "gold": 10 },
-    "harvestSeconds": 30
+    "cost": { "stone": 80, "wood": 160 },
+    "harvest": {},
+    "harvestSeconds": 0
   },
   "sign_small": {
     "name": "작은 표지판",
@@ -302,43 +302,43 @@
     "name": "마구간",
     "width": 6,
     "height": 2,
-    "cost": { "stone": 40, "wood": 140 },
-    "harvest": { "gold": 12 },
-    "harvestSeconds": 30
+    "cost": { "stone": 100, "wood": 200 },
+    "harvest": {},
+    "harvestSeconds": 0
   },
   "tiny_01": {
     "name": "지도제작 건물",
     "width": 4,
     "height": 4,
-    "cost": { "gold": 200, "stone": 150, "wood": 300 },
-    "harvest": { "gold": 10 },
-    "harvestSeconds": 30,
+    "cost": { "gold": 300, "stone": 250, "wood": 400 },
+    "harvest": {},
+    "harvestSeconds": 0,
     "interior": true
   },
   "town_hall": {
     "name": "마을회관",
     "width": 8,
     "height": 2,
-    "cost": { "gold": 500, "stone": 300, "wood": 300 },
-    "harvest": { "gold": 30 },
-    "harvestSeconds": 30,
+    "cost": { "gold": 800, "stone": 500, "wood": 600 },
+    "harvest": {},
+    "harvestSeconds": 0,
     "interior": true
   },
   "well": {
     "name": "우물",
     "width": 3,
     "height": 2,
-    "cost": { "stone": 80 },
-    "harvest": { "stone": 6 },
-    "harvestSeconds": 30,
+    "cost": { "stone": 100 },
+    "harvest": {},
+    "harvestSeconds": 0,
     "interior": true
   },
   "windmill": {
     "name": "풍차",
     "width": 3,
     "height": 2,
-    "cost": { "stone": 50, "wood": 100 },
-    "harvest": { "wood": 12 },
-    "harvestSeconds": 30
+    "cost": { "stone": 80, "wood": 150 },
+    "harvest": {},
+    "harvestSeconds": 0
   }
 }

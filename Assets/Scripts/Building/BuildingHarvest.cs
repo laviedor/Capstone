@@ -4,13 +4,14 @@ using UnityEngine;
 
 /// <summary>
 /// 메인 건물의 수확 기능.
-/// 설치 후 일정 시간(기본 30초)이 지나면 건물 위에 수확 버튼을 띄우고,
+/// 설치 후 일정 시간(건물마다 BuildingData.productionInterval, 없으면 30초)이 지나면 건물 위에 수확 버튼을 띄우고,
 /// 버튼을 누르면 자원을 지급한 뒤 다시 타이머를 시작한다.
 /// 수확 버튼은 받을 자원을 그림과 개수로 보여 주는 둥근 말풍선이다. 예) [골드 그림 ×10]
 /// (자원 그림은 인벤토리 창의 자원 칸과 같은 것을 쓴다: ResourceIcons)
-/// 지급 자원은 BuildingData의 생산 목록(productions)을 따른다. (예: Blacksmith = 돌 10)
-/// 생산 목록이 비어 있으면 기본값(골드 10)을 지급한다.
-/// 장식이 아닌 건물을 설치하면 BuildingPlacement가 자동으로 붙인다.
+/// 지급 자원은 BuildingData의 생산 목록(productions)을 따른다. (예: 대장간 = 돌 40)
+/// 생산 목록이 비어 있는 건물은 수확하지 않는다 (지금 수확하는 건물: 내 집, 대장간, 빨간 헛간, 잡화점)
+/// 내 집은 업그레이드 단계에 따라 수확량이 늘어난다 (HouseUpgrade)
+/// 생산 목록이 있는 건물을 설치하면 BuildingPlacement가 자동으로 붙인다.
 /// </summary>
 [RequireComponent(typeof(Building))]
 public class BuildingHarvest : MonoBehaviour
@@ -90,6 +91,18 @@ public class BuildingHarvest : MonoBehaviour
     private void Start()
     {
         building = GetComponent<Building>();
+
+        // 생산 목록이 없는 건물은 수확하지 않는다 (프리팹에 미리 붙어 있어도 꺼 둔다)
+        if (building == null || !Produces(building.Data))
+        {
+            enabled = false;
+            return;
+        }
+
+        // 수확 주기는 건물마다 BuildingData.productionInterval(초)을 쓴다 (비어 있으면 이 컴포넌트의 기본값)
+        //   서버도 같은 값으로 계산한다 (ServerDataExporter → buildings.json 의 harvestSeconds)
+        if (building != null && building.Data != null && building.Data.productionInterval > 0f)
+            harvestInterval = building.Data.productionInterval;
 
         SetupRewards();
 
@@ -186,14 +199,42 @@ public class BuildingHarvest : MonoBehaviour
             }
         }
 
-        if (rewards.Count == 0)
+        // 내 집: 업그레이드 단계에 맞는 수확량 (서버 house.json 과 같은 표)
+        if (data != null && data.buildingID == HouseUpgrade.HouseBuildingId)
         {
-            rewards.Add(new ResourceAmount
-            {
-                resourceType = defaultRewardType,
-                amount = defaultRewardAmount
-            });
+            rewards.Clear();
+            rewards.AddRange(HouseUpgrade.HarvestFor(HouseUpgrade.ShownLevel));
         }
+    }
+
+    /// <summary>이 건물이 수확하는 건물인지 (생산 목록에 자원이 하나라도 있으면)</summary>
+    public static bool Produces(BuildingData data)
+    {
+        if (data == null || data.productions == null)
+            return false;
+
+        foreach (ResourceProduction production in data.productions)
+        {
+            if (production != null && production.amount > 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>수확량이 바뀌었을 때 (예: 집 업그레이드) 버튼의 그림과 개수를 다시 만든다</summary>
+    public void RefreshRewards()
+    {
+        if (!enabled || building == null)
+            return;
+
+        SetupRewards();
+
+        if (buttonObject != null)
+            Destroy(buttonObject);
+
+        CreateButton();
+        SetReady(isReady);
     }
 
     /// <summary>버튼에 꼭 필요한 글자 (이 글자들을 그릴 수 있는 글꼴을 고르는 데 쓴다. 곱하기 기호는 없으면 x 로 대신하므로 뺀다).</summary>

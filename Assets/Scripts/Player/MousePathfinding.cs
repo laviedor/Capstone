@@ -85,6 +85,15 @@ public class MousePathfinding : MonoBehaviour
     // 좌클릭을 누른 화면 좌표 (클릭과 드래그 구분용)
     private Vector2 leftPressScreenPosition;
 
+    // 꾹 눌러 이동: 좌클릭을 잠깐 움직이지 않고 누르고 있으면, 떼기 전까지 마우스를 따라 목적지를 계속 바꾼다
+    //   (짧게 누르면 지금처럼 한 번 이동, 누른 채 끌면 화면 둘러보기 그대로)
+    private const float HoldStartSeconds = 0.25f;
+    private const float HoldRepathSeconds = 0.1f;
+    private float leftPressTime;
+    private bool isHoldMoving;
+    private float nextHoldRepathTime;
+    private Vector3Int holdTargetCell;
+
 
     // 플레이어가 서 있는 칸에서 빈칸을 찾을 때 살펴볼 최대 칸 수
     private const int MaxUnstuckSearchCells = 4000;
@@ -202,7 +211,7 @@ public class MousePathfinding : MonoBehaviour
         // 인벤토리가 열려 있으면 이동 차단
         if (inventoryUI != null && inventoryUI.IsOpen)
         {
-            isLeftClickPending = false;
+            CancelPress();
             return;
         }
 
@@ -210,7 +219,7 @@ public class MousePathfinding : MonoBehaviour
         if (demolitionConfirmUI != null &&
             demolitionConfirmUI.IsOpen)
         {
-            isLeftClickPending = false;
+            CancelPress();
             return;
         }
 
@@ -218,7 +227,7 @@ public class MousePathfinding : MonoBehaviour
         if (cameraFollow != null &&
             cameraFollow.IsViewingBuilding)
         {
-            isLeftClickPending = false;
+            CancelPress();
             return;
         }
 
@@ -226,14 +235,14 @@ public class MousePathfinding : MonoBehaviour
         if (buildingModeManager != null &&
             buildingModeManager.IsBuildMode)
         {
-            isLeftClickPending = false;
+            CancelPress();
             return;
         }
 
         // 바닥 바꾸기 모드(삽) 중에는 좌클릭이 칸 바꾸기용이고, 제작 창이 떠 있는 동안에도 이동하지 않는다
-        if (TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen)
+        if (TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen || HouseUpgradeUI.IsOpen)
         {
-            isLeftClickPending = false;
+            CancelPress();
             return;
         }
 
@@ -243,6 +252,26 @@ public class MousePathfinding : MonoBehaviour
             // 채팅창 등 UI 위를 누른 경우는 이동하지 않는다
             isLeftClickPending = !UIInput.IsPointerOverUI();
             leftPressScreenPosition = Mouse.current.position.ReadValue();
+            leftPressTime = Time.unscaledTime;
+            isHoldMoving = false;
+        }
+
+        // 꾹 눌러 이동 중: 마우스가 가리키는 칸으로 목적지를 계속 바꾼다
+        if (isHoldMoving)
+        {
+            if (Mouse.current.leftButton.isPressed)
+            {
+                if (Time.unscaledTime >= nextHoldRepathTime)
+                    UpdateHoldDestination();
+            }
+            else
+            {
+                // 뗀 자리까지 마저 반영하고 끝낸다 (그 뒤로는 마지막 목적지까지 걸어간다)
+                UpdateHoldDestination();
+                isHoldMoving = false;
+            }
+
+            return;
         }
 
         // 누른 채로 일정 거리 이상 움직였다면 화면 드래그(둘러보기)이므로 이동하지 않는다
@@ -258,6 +287,15 @@ public class MousePathfinding : MonoBehaviour
             {
                 isLeftClickPending = false;
             }
+        }
+
+        // 움직이지 않고 잠깐 누르고 있으면 꾹 눌러 이동을 시작한다 (자원·건물·집 위에서는 지금처럼 클릭으로 처리)
+        if (isLeftClickPending && Mouse.current.leftButton.isPressed &&
+            Time.unscaledTime - leftPressTime >= HoldStartSeconds &&
+            !IsInteractableAt(MouseWorldPosition()))
+        {
+            StartHoldMove();
+            return;
         }
 
         // 마우스 좌클릭 이동 (드래그 없이 버튼을 뗐을 때)
@@ -361,6 +399,76 @@ public class MousePathfinding : MonoBehaviour
             // 자원이 아닌 바닥을 클릭한 경우 기존 이동 실행
             SetDestination();
         }
+    }
+
+    // 누르고 있던 좌클릭을 이동에 쓰지 않는다 (창이 열리는 등 이동을 막아야 할 때)
+    private void CancelPress()
+    {
+        isLeftClickPending = false;
+        isHoldMoving = false;
+    }
+
+    private Vector2 MouseWorldPosition()
+    {
+        Vector3 world = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        return new Vector2(world.x, world.y);
+    }
+
+    // 클릭하면 이동 대신 다른 일을 하는 것(자원, 수확 버튼, 집, 대장간·잡화점)이 이 자리에 있는지
+    private bool IsInteractableAt(Vector2 position)
+    {
+        if (HouseDoor.FindAt(position) != null || HouseDoor.FindBlockedEntranceAt(position))
+            return true;
+
+        foreach (Collider2D hit in Physics2D.OverlapPointAll(position))
+        {
+            if (hit.GetComponentInParent<BuildingHarvestButton>() != null ||
+                hit.GetComponentInParent<ResourceNode>() != null)
+                return true;
+
+            Building building = hit.GetComponentInParent<Building>();
+
+            if (building != null && building.IsPlaced &&
+                (CraftingRecipes.IsCraftingStation(building) || ShopUI.IsShop(building)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>꾹 눌러 이동을 시작한다. 이 좌클릭으로는 화면을 끌지 않고, 떼도 클릭으로 처리하지 않는다.</summary>
+    private void StartHoldMove()
+    {
+        isLeftClickPending = false;
+        isHoldMoving = true;
+        holdTargetCell = new Vector3Int(int.MinValue, int.MinValue, 0);
+
+        if (cameraFollow != null)
+        {
+            cameraFollow.CancelDragPan();
+            cameraFollow.ResumeFollow();
+        }
+
+        lastClickedDoor = null;
+        HouseMovePopup.Hide();
+        CancelResourceTarget();
+
+        UpdateHoldDestination();
+    }
+
+    // 마우스가 다른 칸을 가리키면 지금 서 있는 자리에서 그 칸까지 길을 다시 찾는다
+    private void UpdateHoldDestination()
+    {
+        nextHoldRepathTime = Time.unscaledTime + HoldRepathSeconds;
+
+        // 채팅창 등 UI 위로 지나가는 동안에는 목적지를 바꾸지 않는다
+        if (UIInput.IsPointerOverUI())
+            return;
+
+        if (grid.WorldToCell(MouseWorldPosition()) == holdTargetCell)
+            return;
+
+        SetDestination(true);
     }
 
     /// <summary>집을 한 번 누르면 마우스 옆에 '이동' 버튼을 띄우고, 빠르게 두 번 누르면 바로 이동한다.</summary>
@@ -481,6 +589,11 @@ public class MousePathfinding : MonoBehaviour
         {
             isWalkable =
                 !buildingPlacement.IsCellOccupied(cellPosition);
+        }
+        else if (!hasBuildings && grid != null)
+        {
+            // 필드: 나무·연못·바위 같은 풍경이 차지한 칸 (FieldScenery)
+            isWalkable = !FieldScenery.Blocks(grid.GetCellCenterWorld(cellPosition));
         }
 
         // 기존 노드가 있다면 상태 갱신
@@ -790,8 +903,9 @@ public class MousePathfinding : MonoBehaviour
         }
     }
 
-    /// <summary>클릭 위치를 목적지로 변환하고 이동 가능한 경로를 계산하여 이동을 요청한다.</summary>
-    void SetDestination()
+    /// <summary>클릭 위치를 목적지로 변환하고 이동 가능한 경로를 계산하여 이동을 요청한다.
+    /// fromHold: 꾹 눌러 이동 중 — 갈 수 없는 칸을 가리키면 지금 가던 길을 그대로 두고, 기록도 남기지 않는다.</summary>
+    void SetDestination(bool fromHold = false)
     {
         // ---------------------------
         // 1. Player의 시작 위치
@@ -826,6 +940,9 @@ public class MousePathfinding : MonoBehaviour
         if (mapBounds != null &&
             !mapBounds.IsInside(mouseWorldPosition))
         {
+            if (fromHold)
+                return;
+
             Debug.Log(
                 "맵 밖은 목적지로 지정할 수 없습니다."
             );
@@ -843,6 +960,7 @@ public class MousePathfinding : MonoBehaviour
         targetCell =
             grid.WorldToCell(mouseWorldPosition);
 
+        if (!fromHold)
         Debug.Log(
             "[House 이동 좌표 확인]" +
             "\n마우스 화면 좌표: " + mouseScreenPosition +
@@ -862,18 +980,11 @@ public class MousePathfinding : MonoBehaviour
         Vector3 destinationPosition =
             grid.GetCellCenterWorld(targetCell);
 
-        if (destinationMarker == null)
-        {
-            destinationMarker =
-                Instantiate(destinationMarkerPrefab);
-            DestinationMarkerStyle.Apply(destinationMarker); // 발자국과 어울리는 원형 목적지 표시
-        }
-
-        destinationMarker.transform.position =
-            destinationPosition;
-
         GridNode startNode = GetNode(startCell);
         GridNode targetNode = GetNode(targetCell);
+
+        if (!targetNode.walkable && fromHold)
+            return;
 
         if (!targetNode.walkable)
         {
@@ -890,6 +1001,8 @@ public class MousePathfinding : MonoBehaviour
             return;
         }
 
+        if (!fromHold)
+        {
         Debug.Log(
             "Start : " + startNode.cellPosition +
             " / Target : " + targetNode.cellPosition
@@ -904,20 +1017,44 @@ public class MousePathfinding : MonoBehaviour
             " / 목적지 위치: " + destinationPosition
         );
 
+        }
+
         // 출발 노드에서 목표 노드까지 A* 탐색 실행
         List<GridNode> path = FindPath(startNode, targetNode);
 
+        if (path == null && fromHold)
+            return;
+
+        // 꾹 눌러 이동 중 지금 서 있는 칸을 가리키면 걸음을 끊지 않고 그 칸 가운데까지 걸어가 선다
+        if (path != null && path.Count == 0 && fromHold)
+            path.Add(startNode);
 
         if (path != null)
         {
-            Debug.Log("경로 탐색 성공! 이동 칸 수 : " + path.Count);
-
-            foreach (GridNode node in path)
+            if (!fromHold)
             {
-                Debug.Log(
-                    "Path : " + node.cellPosition
-                );
+                Debug.Log("경로 탐색 성공! 이동 칸 수 : " + path.Count);
+
+                foreach (GridNode node in path)
+                {
+                    Debug.Log(
+                        "Path : " + node.cellPosition
+                    );
+                }
             }
+
+            // 갈 수 있는 목적지일 때만 표시를 옮긴다
+            if (destinationMarker == null)
+            {
+                destinationMarker =
+                    Instantiate(destinationMarkerPrefab);
+                DestinationMarkerStyle.Apply(destinationMarker); // 발자국과 어울리는 원형 목적지 표시
+            }
+
+            destinationMarker.transform.position =
+                destinationPosition;
+
+            holdTargetCell = targetCell;
 
             DrawPath(path);
 

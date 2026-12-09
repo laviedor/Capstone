@@ -18,6 +18,8 @@ public class MouseToolIcon : MonoBehaviour
     [SerializeField] private Sprite hammerIcon;
     // 변수 설명: 철거 도구 선택 시 표시할 곡괭이 스프라이트
     [SerializeField] private Sprite pickaxeIcon;
+    // 페인팅 모드에서 보일 페인트붓 (Resources/Crafting/paintbrush_icon)
+    private Sprite brushIcon;
 
     [Header("Position")]
     [SerializeField]
@@ -75,6 +77,16 @@ public class MouseToolIcon : MonoBehaviour
         {
             iconImage.sprite = pickaxeIcon;
             iconImage.enabled = true;
+        }
+        // 페인팅 모드: 페인트붓
+        else if (buildingModeManager.CurrentTool ==
+                 BuildingTool.Paint)
+        {
+            if (brushIcon == null)
+                brushIcon = Resources.Load<Sprite>("Crafting/paintbrush_icon");
+
+            iconImage.sprite = brushIcon;
+            iconImage.enabled = brushIcon != null;
         }
         else
         {

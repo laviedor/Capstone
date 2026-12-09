@@ -34,7 +34,7 @@ public static class BuildingLimits
         return data != null && data.maxPerVillage > 0 && CountPlaced(data) >= data.maxPerVillage;
     }
 
-    // 제한 안내 문구 (예: "Player House은(는) 마을에 하나만 지을 수 있어요")
+    // 제한 안내 문구 (예: "내 집은(는) 마을에 하나만 지을 수 있어요")
     public static string LimitText(BuildingData data)
     {
         if (data == null)

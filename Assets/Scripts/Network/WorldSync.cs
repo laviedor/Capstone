@@ -78,12 +78,16 @@ public class WorldSync : MonoBehaviour
     {
         LoginUI.LoggedIn += OnLoggedIn;
         chatClient.WorldEntered += OnWorldEntered;
+        chatClient.HouseLevelReceived += OnHouseLevel;
+        chatClient.PaintReceived += OnPaint;
     }
 
     void OnDisable()
     {
         LoginUI.LoggedIn -= OnLoggedIn;
         chatClient.WorldEntered -= OnWorldEntered;
+        chatClient.HouseLevelReceived -= OnHouseLevel;
+        chatClient.PaintReceived -= OnPaint;
     }
 
     // 로그인하면 내 마을에서 시작
@@ -97,6 +101,23 @@ public class WorldSync : MonoBehaviour
     public void GoMultiverse() => Enter(Multiverse);
 
     // 월드 이동 요청 (친구 마을은 그 친구의 유저 id). 서버가 받아들이면 OnWorldEntered 로 이어진다
+    // 지금 마을 집의 업그레이드 단계 (1~4). 마을 주인이 업그레이드하면 서버가 알려 준다 (집 모양: HouseUpgrade)
+    public int HouseLevel { get; private set; } = 1;
+
+    void OnHouseLevel(int level)
+    {
+        HouseLevel = Mathf.Max(1, level);
+    }
+
+    // 지금 마을의 지붕 색 [집, 대장간, 잡화점] (BuildingPaint). 마을 주인이 칠하면 서버가 알려 준다
+    public int[] Paint { get; private set; } = new int[3];
+
+    void OnPaint(int[] paint)
+    {
+        if (paint != null)
+            Paint = paint;
+    }
+
     public void Enter(long world)
     {
         if (world == Current) return;
@@ -111,6 +132,8 @@ public class WorldSync : MonoBehaviour
         OwnerName = m.name ?? "";
         IsMine = m.mine;
         CanBuild = m.build;
+        HouseLevel = Mathf.Max(1, m.houseLevel);
+        Paint = m.paint ?? new int[3];
         chatClient.JoinWorld = m.id; // 연결이 끊겼다 다시 붙으면 이 월드로 돌아옴
         serverZone = "";            // 서버는 월드에 들어온 접속을 마을에 있는 것으로 본다 (UpdateZone 이 다시 맞춘다)
 

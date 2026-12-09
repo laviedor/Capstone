@@ -1,0 +1,8 @@
+{
+  "levels": [
+    { "level": 1, "name": "작은 오두막", "cost": {},                                        "harvest": { "gold": 20 } },
+    { "level": 2, "name": "아늑한 집",   "cost": { "wood": 300,  "stone": 150,  "gold": 200 },  "harvest": { "gold": 35 } },
+    { "level": 3, "name": "2층 집",      "cost": { "wood": 700,  "stone": 400,  "gold": 600 },  "harvest": { "gold": 55 } },
+    { "level": 4, "name": "아늑한 저택", "cost": { "wood": 1500, "stone": 1000, "gold": 1500 }, "harvest": { "gold": 80 } }
+  ]
+}

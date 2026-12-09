@@ -153,7 +153,7 @@ public class RemotePlayerManager : MonoBehaviour
     bool RightClickTaken()
     {
         if (buildingMode == null) buildingMode = FindFirstObjectByType<BuildingModeManager>();
-        return (buildingMode != null && buildingMode.IsBuildMode) || TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen;
+        return (buildingMode != null && buildingMode.IsBuildMode) || TilePainter.IsActive || CraftingUI.IsOpen || ShopUI.IsOpen || HouseUpgradeUI.IsOpen;
     }
 
     void LateUpdate()

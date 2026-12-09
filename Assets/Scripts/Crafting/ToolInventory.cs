@@ -18,6 +18,8 @@ public class ToolInventory : MonoBehaviour
 
     public static bool HasShovel => instance != null && instance.GetCount(CraftingRecipes.Shovel) > 0;
 
+    public static bool HasPaintBrush => instance != null && instance.GetCount(CraftingRecipes.PaintBrush) > 0;
+
     public static ToolInventory Ensure()
     {
         if (instance != null)

@@ -18,7 +18,11 @@ MonoBehaviour:
   buildingType: 2
   width: 1
   height: 1
-  constructionCosts: []
+  constructionCosts:
+  - resourceType: 0
+    amount: 60
+  - resourceType: 2
+    amount: 350
   maxPerVillage: 0
   houseOnly: 1
   canInteract: 0

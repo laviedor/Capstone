@@ -79,6 +79,10 @@ public class ResourceSync : MonoBehaviour
             {
                 if (TryGetType(item.id, out ResourceType type))
                     SetAmount(type, item.n);
+                else if (item.id == HouseUpgrade.LevelItemId)
+                    HouseUpgrade.SetMyLevel(item.n + 1); // 내 집 단계 (개수 = 단계 - 1)
+                else if (item.id.StartsWith(BuildingPaint.ItemPrefix))
+                    BuildingPaint.SetMine(item.id.Substring(BuildingPaint.ItemPrefix.Length), item.n); // 지붕 색 (개수 = 색 번호)
                 else if (CraftingRecipes.Find(item.id) != null)
                     ToolInventory.Ensure().SetCount(item.id, item.n); // 대장간에서 만든 도구 (예: 삽)
                 else

@@ -627,8 +627,9 @@ public class BuildingPlacement : MonoBehaviour
         placedBuilding.SetZone(inHouse ? Building.HouseZone : Building.VillageZone);
         placedBuilding.Initialize(currentCellPosition);
 
-        // 메인 건물(장식 제외)은 30초마다 골드를 수확할 수 있게 한다
+        // 생산 목록이 있는 건물(내 집, 대장간, 빨간 헛간, 잡화점)만 수확할 수 있게 한다
         if (placedBuilding.Data.buildingType != BuildingType.Decoration &&
+            BuildingHarvest.Produces(placedBuilding.Data) &&
             placedObject.GetComponent<BuildingHarvest>() == null)
         {
             placedObject.AddComponent<BuildingHarvest>();

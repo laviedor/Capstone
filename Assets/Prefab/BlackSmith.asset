@@ -13,18 +13,18 @@ MonoBehaviour:
   m_Name: BlackSmith
   m_EditorClassIdentifier: 
   buildingID: blacksmith
-  buildingName: Blacksmith
+  buildingName: "\ub300\uc7a5\uac04"
   buildingIcon: {fileID: -3683829509223291553, guid: a74d2ba51b9258247a5ad9f1eb6a79f8, type: 3}
   buildingType: 0
   width: 4
   height: 4
   constructionCosts:
-  - resourceType: 1
-    amount: 100
   - resourceType: 0
-    amount: 50
+    amount: 120
+  - resourceType: 1
+    amount: 180
   canInteract: 0
   productions:
   - resourceType: 1
-    amount: 10
-  productionInterval: 10
+    amount: 40
+  productionInterval: 600

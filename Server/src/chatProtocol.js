@@ -26,12 +26,16 @@ const { MAX_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_CELL, MAX_TOKEN_LENGTH, MAX_ZONE_L
 //                 { t: 'discard', item }            장식 아이템 1개 버리기 (item: 장식물 건물 종류)
 //                 { t: 'craft', item }              대장간에서 도구 만들기 (item: crafting.json 의 이름, 예: shovel)
 //                 { t: 'tile', x, y, tile }         내 마을 바닥 한 칸 바꾸기 (삽이 있어야 함. tile: 'dirt' 흙, 'grass' 잔디로 되돌림)
+//                 { t: 'house_upgrade' }            내 집을 다음 단계로 업그레이드 (비용은 house.json. 결과는 house, res, notice)
+//                 { t: 'paint', b, c }               내 건물 b(player_house, blacksmith, market_shop)의 지붕을 색 c(0=원래 색)로 (페인트붓 필요. 결과는 paint, res)
 //                 { t: 'shop_open' }                잡화점 진열 물건 보기 (서버가 shop 으로 답한다)
 //                 { t: 'shop_buy', idx }            잡화점 그 칸의 물건 사기 (골드로. 결과는 shop, res, notice 로 온다)
 //   서버 -> 클라  { t: 'chat', name, text }        어느 월드에 있든 모든 접속자에게 전달
 //                 { t: 'kick' }                    같은 계정(사용자명)이 다른 곳에서 로그인하거나 접속해 끊김.
 //                                                  받은 클라이언트는 다시 접속하지 않고 로그아웃해 로그인 화면으로 돌아간다
-//                 { t: 'world', id, name, mine, build }  들어간 월드. name 은 마을 주인 닉네임(광장은 ''),
+//                 { t: 'house', level }            지금 있는 마을의 집 단계가 바뀜 (마을 주인이 업그레이드함, 집 모양이 바뀐다)
+//                 { t: 'paint', paint: [집, 대장간, 잡화점] }  지금 있는 마을의 지붕 색이 바뀜 (색 번호)
+//                 { t: 'world', id, name, mine, build, houseLevel, paint }  들어간 월드. houseLevel: 그 마을 집의 단계(1~4). paint: 지붕 색 [집, 대장간, 잡화점]. name 은 마을 주인 닉네임(광장은 ''),
 //                                                  mine 은 내 마을인지, build 는 여기서 건물을 지을 수 있는지
 //                 { t: 'buildings', list: [{ id, type, x, y, owner, zone }] }  지금 있는 월드의 건물 전부
 //                                                  (zone: '' 마을, 'house' 집 안. 지을 때는 지은 사람이 있던 구역이 된다)
@@ -117,6 +121,8 @@ function parse(line) {
   if (m.t === 'craft' && isId(m.item)) return { t: 'craft', item: m.item };
   if (m.t === 'tile' && isCell(m.x) && isCell(m.y) && isId(m.tile)) return { t: 'tile', x: m.x, y: m.y, tile: m.tile };
   if (m.t === 'shop_open') return { t: 'shop_open' };
+  if (m.t === 'house_upgrade') return { t: 'house_upgrade' };
+  if (m.t === 'paint' && isId(m.b) && Number.isInteger(m.c) && m.c >= 0 && m.c < 16) return { t: 'paint', b: m.b, c: m.c };
   if (m.t === 'shop_buy' && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < 64) return { t: 'shop_buy', idx: m.idx };
   return null;
 }
@@ -126,7 +132,7 @@ const toItems = amounts => Object.entries(amounts).map(([id, n]) => ({ id, n }))
 
 const chat = (name, text) => toLine({ t: 'chat', name, text });
 const kick = () => toLine({ t: 'kick' });
-const world = info => toLine({ t: 'world', id: info.id, name: info.name, mine: info.mine, build: info.build });
+const world = info => toLine({ t: 'world', id: info.id, name: info.name, mine: info.mine, build: info.build, houseLevel: info.houseLevel ?? 1, paint: info.paint ?? [0, 0, 0] });
 const buildingList = list => toLine({ t: 'buildings', list });
 const build = b => toLine({ t: 'build', id: b.id, type: b.type, x: b.x, y: b.y, owner: b.owner, zone: b.zone ?? '' });
 const demolish = id => toLine({ t: 'demolish', id });
@@ -145,8 +151,10 @@ const pong = () => toLine({ t: 'pong' });
 const tileList = list => toLine({ t: 'tiles', list });
 const tile = (x, y, type) => toLine({ t: 'tile', x, y, tile: type });
 const shop = view => toLine({ t: 'shop', endsIn: view.endsIn, items: view.items });
+const houseLevel = level => toLine({ t: 'house', level });
+const paintList = list => toLine({ t: 'paint', paint: list });
 
 module.exports = {
   parse, chat, kick, world, buildingList, build, demolish, move, left, resources, harvest, expedition, notice, dm, friends,
-  players, position, pong, tileList, tile, look, shop,
+  players, position, pong, tileList, tile, look, shop, houseLevel, paintList,
 };

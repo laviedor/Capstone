@@ -6,6 +6,7 @@ using UnityEngine;
 //   이 스크립트는 그 선을 숨긴 채 같은 점들을 따라 발자국을 찍는다. 걸어가면 지나온 만큼 발자국이 사라진다
 //   발자국은 목적지에서부터 거꾸로 일정 간격으로 놓는다: 플레이어가 움직여도 남은 발자국은 제자리에 그대로 있다
 //   왼발·오른발을 번갈아 길 양옆으로 살짝 비키고, 진행 방향을 향해 돌린다. 목적지에 가까울수록 옅어진다
+//   건물 뒤에 찍힌 발자국은 건물 위에 반투명하게 그린다 (캐릭터와 같은 방식, BuildingOcclusion)
 //   그림: Resources/PathMarks/footprint.png (크림색 발자국 + 갈색 테두리, 위쪽이 발끝)
 [DefaultExecutionOrder(100)] // MousePathfinding 이 선을 갱신한 다음에 그린다
 public class FootprintTrail : MonoBehaviour
@@ -18,6 +19,8 @@ public class FootprintTrail : MonoBehaviour
     private const float MinAhead = 0.2f;      // 플레이어 발밑 바로 앞은 비워 둔다 (캐릭터와 겹치지 않게)
     private const float FarAlpha = 0.55f;     // 가장 먼 발자국의 투명도
     private const int SortingOrder = -4;      // 바닥(잔디·흙·격자선) 위, 캐릭터·건물 아래
+    public const int BehindSortingOrder = 9;  // 건물 뒤의 발자국: 건물 위, 캐릭터(10) 아래
+    public const float BehindAlpha = 0.45f;   // 건물 뒤의 발자국 투명도 (원래 투명도에 곱한다)
 
     private LineRenderer line;
     private Sprite sprite;
@@ -96,9 +99,12 @@ public class FootprintTrail : MonoBehaviour
                 float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
                 float alpha = Mathf.Lerp(1f, FarAlpha, Mathf.Clamp01(fromPlayer / Mathf.Max(total, 0.01f)));
 
+                bool behind = BuildingOcclusion.IsBehind(at, at);
+
                 SpriteRenderer print = Get(used++);
                 print.transform.SetPositionAndRotation(new Vector3(at.x, at.y, points[0].z), Quaternion.Euler(0f, 0f, angle));
-                print.color = new Color(1f, 1f, 1f, alpha);
+                print.sortingOrder = behind ? BehindSortingOrder : SortingOrder;
+                print.color = new Color(1f, 1f, 1f, behind ? alpha * BehindAlpha : alpha);
                 print.enabled = true;
             }
         }

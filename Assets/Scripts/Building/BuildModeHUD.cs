@@ -6,6 +6,7 @@ using UnityEngine.UI;
 // 건설·철거 모드일 때 화면 아래 가운데에 뜨는 안내 바.
 //   [건설] 놓을 자리를 클릭하세요   [취소]
 //   [철거] 철거할 건물을 클릭하세요  [끝내기]
+//   [페인팅] 칠할 건물을 클릭하세요  [끝내기]
 //   게임은 마우스로만 조작하므로, 모드를 끝내는 방법은 이 버튼과 우클릭이다 (키보드 단축키 없음)
 //   BuildingModeManager 가 시작할 때 스스로 만든다 (씬에 따로 놓지 않아도 됨)
 public class BuildModeHUD : MonoBehaviour
@@ -23,7 +24,7 @@ public class BuildModeHUD : MonoBehaviour
     private Image chipImage;
     private TMP_Text messageText;
     private TMP_Text buttonText;
-    private bool? shownTool; // 지금 표시 중인 모드 (null: 숨김, true: 건설, false: 철거)
+    private BuildingTool? shownTool; // 지금 표시 중인 모드 (null: 숨김)
 
     // BuildingModeManager 가 Awake 에서 부른다
     public static void Ensure(BuildingModeManager manager)
@@ -71,7 +72,7 @@ public class BuildModeHUD : MonoBehaviour
     private void Update()
     {
         bool active = modeManager != null && modeManager.isActiveAndEnabled && modeManager.IsBuildMode;
-        bool? tool = active ? modeManager.CurrentTool == BuildingTool.Build : (bool?)null;
+        BuildingTool? tool = active ? modeManager.CurrentTool : (BuildingTool?)null;
 
         if (tool != shownTool)
             Show(tool);
@@ -79,33 +80,36 @@ public class BuildModeHUD : MonoBehaviour
         if (!active)
             return;
 
-        // 우클릭으로 모드를 끝낸다 (철거 확인창이 떠 있으면 그 창이 먼저 처리한다)
+        // 우클릭으로 모드를 끝낸다 (철거 확인창이나 페인팅 팔레트가 떠 있으면 그 창이 먼저 닫힌다)
         if (Mouse.current != null &&
             Mouse.current.rightButton.wasPressedThisFrame &&
-            !DemolitionConfirmUI.AnyOpen)
+            !DemolitionConfirmUI.AnyOpen && !PaintModeUI.AnyOpen)
         {
             ExitMode();
         }
     }
 
-    private void Show(bool? build)
+    private void Show(BuildingTool? tool)
     {
-        shownTool = build;
+        shownTool = tool;
 
-        if (build == null)
+        if (tool == null)
         {
             bar.gameObject.SetActive(false);
             return;
         }
 
-        bool isBuild = build.Value;
+        bool isBuild = tool.Value == BuildingTool.Build;
+        bool isPaint = tool.Value == BuildingTool.Paint;
 
-        chipImage.sprite = CozyRuntimeUI.Sprite(isBuild ? "btn_primary" : "btn_danger") ?? chipImage.sprite;
-        chipText.text = isBuild ? "건설" : "철거";
-        chipText.color = isBuild ? Color.white : CozyRuntimeUI.Danger;
+        chipImage.sprite = CozyRuntimeUI.Sprite(isBuild ? "btn_primary" : isPaint ? "btn_secondary" : "btn_danger") ?? chipImage.sprite;
+        chipText.text = isBuild ? "건설" : isPaint ? "페인팅" : "철거";
+        chipText.color = isBuild ? Color.white : isPaint ? CozyRuntimeUI.Wood : CozyRuntimeUI.Danger;
         messageText.text = isBuild
             ? "놓을 자리를 클릭하세요 · 우클릭 취소"
-            : "철거할 건물을 클릭하세요 · 우클릭 끝내기";
+            : isPaint
+                ? "칠할 건물을 클릭 · 우클릭 끝내기"
+                : "철거할 건물을 클릭하세요 · 우클릭 끝내기";
         buttonText.text = isBuild ? "취소" : "끝내기";
 
         bar.gameObject.SetActive(true);

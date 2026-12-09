@@ -92,8 +92,9 @@ public static class ServerDataExporter
                     {
                         if (p != null) Add(harvest, p.resourceType, p.amount);
                     }
-                    if (harvest.Count == 0) Add(harvest, settings.defaultType, settings.defaultAmount);
-                    if (harvest.Count > 0) harvestSeconds = settings.interval;
+                    // 생산 목록이 없으면 수확하지 않는 건물이다 (기본 수확량을 주지 않는다: BuildingHarvest.Produces)
+                    // 수확 주기: 건물마다 BuildingData.productionInterval (BuildingHarvest 와 같은 규칙), 없으면 컴포넌트 기본값
+                    if (harvest.Count > 0) harvestSeconds = data.productionInterval > 0f ? data.productionInterval : settings.interval;
                 }
 
                 var sb = new StringBuilder();

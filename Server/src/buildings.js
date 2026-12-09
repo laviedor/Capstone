@@ -1,7 +1,7 @@
 const pool = require('./db');
 const catalog = require('./catalog');
 const resources = require('./resources');
-const { MAX_BUILDINGS } = require('./config');
+const { MAX_BUILDINGS, MULTIVERSE } = require('./config');
 
 // 월드(광장, 개인 마을)에 지어진 건물 DB 처리. 서버를 다시 켜도 남아 있다
 //   건물: { id, type, x, y, owner, zone }
@@ -29,7 +29,9 @@ function overlaps(a, b) {
 }
 
 // 월드에 있는 건물 목록 (지은 순서). 서버 건물 데이터에 없는 종류는 뺀다
+//   광장은 모두가 모여 노는 곳이라 건물을 보내지 않는다 (DB 에 남은 예전 광장 건물은 지우지 않고 숨긴다)
 async function list(world) {
+  if (world === MULTIVERSE) return [];
   const [rows] = await pool.query(
     `SELECT b.uid AS id, b.building_id AS type, b.x, b.y, b.zone, u.nickname AS owner
        FROM buildings b JOIN users u ON u.id = b.owner_id

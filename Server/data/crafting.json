@@ -1,7 +1,18 @@
 {
   "shovel": {
     "name": "삽",
-    "cost": { "wood": 40, "stone": 20 },
+    "cost": {
+      "wood": 150,
+      "stone": 100
+    },
+    "max": 1
+  },
+  "paintbrush": {
+    "name": "페인트붓",
+    "cost": {
+      "wood": 100,
+      "gold": 200
+    },
     "max": 1
   }
 }

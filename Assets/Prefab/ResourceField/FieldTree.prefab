@@ -408,8 +408,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   resourceKind: 0
   gatherDuration: 3
-  rewardAmount: 10
-  respawnDuration: 30
+  rewardAmount: 6
+  respawnDuration: 60
   depletedColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
 --- !u!114 &3180405118959621943
 MonoBehaviour:

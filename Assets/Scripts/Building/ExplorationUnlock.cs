@@ -1,12 +1,12 @@
 using UnityEngine;
 
-// ÁöµµÁ¦ÀÛ °Ç¹°ÀÇ ¼³Ä¡ ¿©ºÎ¿¡ µû¶ó Å½»ö ±â´ÉÀ» ÇØ±İÇÑ´Ù.
+// ì§€ë„ì œì‘ ê±´ë¬¼ì˜ ì„¤ì¹˜ ì—¬ë¶€ì— ë”°ë¼ íƒìƒ‰ ê¸°ëŠ¥ì„ í•´ê¸ˆí•œë‹¤.
 public static class ExplorationUnlock
 {
-    // ÁöµµÁ¦ÀÛ °Ç¹°ÀÇ Building ID
+    // ì§€ë„ì œì‘ ê±´ë¬¼ì˜ Building ID
     public const string RequiredBuildingID = "tiny_01";
 
-    // Å½»ö ±â´ÉÀÌ È°¼ºÈ­µÇ¾î ÀÖ´ÂÁö È®ÀÎ
+    // íƒìƒ‰ ê¸°ëŠ¥ì´ í™œì„±í™”ë˜ì–´ ìˆëŠ”ì§€ í™•ì¸
     public static bool IsUnlocked
     {
         get
@@ -18,19 +18,19 @@ public static class ExplorationUnlock
 
             foreach (Building building in buildings)
             {
-                // À¯È¿ÇÏÁö ¾ÊÀº °Ç¹° Á¦¿Ü
+                // ìœ íš¨í•˜ì§€ ì•Šì€ ê±´ë¬¼ ì œì™¸
                 if (building == null)
                     continue;
 
-                // ¹Ì¸®º¸±â °Ç¹° Á¦¿Ü
+                // ë¯¸ë¦¬ë³´ê¸° ê±´ë¬¼ ì œì™¸
                 if (!building.IsPlaced)
                     continue;
 
-                // °Ç¹° µ¥ÀÌÅÍ°¡ ¾ø´Â °æ¿ì Á¦¿Ü
+                // ê±´ë¬¼ ë°ì´í„°ê°€ ì—†ëŠ” ê²½ìš° ì œì™¸
                 if (building.Data == null)
                     continue;
 
-                // ÁöµµÁ¦ÀÛ °Ç¹°ÀÌ ¼³Ä¡µÇ¾î ÀÖ´ÂÁö È®ÀÎ
+                // ì§€ë„ì œì‘ ê±´ë¬¼ì´ ì„¤ì¹˜ë˜ì–´ ìˆëŠ”ì§€ í™•ì¸
                 if (building.Data.buildingID == RequiredBuildingID)
                     return true;
             }
@@ -39,10 +39,10 @@ public static class ExplorationUnlock
         }
     }
 
-    // Å½»ö Àá±İ ¾È³» ¸Ş½ÃÁö
+    // íƒìƒ‰ ì ê¸ˆ ì•ˆë‚´ ë©”ì‹œì§€
     public const string LockedTitle =
-        "ÁöµµÁ¦ÀÛ °Ç¹°ÀÌ ÇÊ¿äÇØ¿ä";
+        "ì§€ë„ì œì‘ ê±´ë¬¼ì´ í•„ìš”í•´ìš”";
 
     public const string LockedDescription =
-        "¸¶À»¿¡ ÁöµµÁ¦ÀÛ °Ç¹°À» ¼³Ä¡ÇÏ¸é Å½»ö ±â´ÉÀ» »ç¿ëÇÒ ¼ö ÀÖ¾î¿ä.";
+        "ë§ˆì„ì— ì§€ë„ì œì‘ ê±´ë¬¼ì„ ì„¤ì¹˜í•˜ë©´ íƒìƒ‰ ê¸°ëŠ¥ì„ ì‚¬ìš©í•  ìˆ˜ ìˆì–´ìš”.";
 }

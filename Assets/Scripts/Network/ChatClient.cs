@@ -33,6 +33,8 @@ public class ChatClient : MonoBehaviour
     public event Action<PosMessage> PositionReceived;       // 같이 있는 사람의 위치 (이 연결로 온 것)
     public event Action<LookMessage> LookReceived;          // 같이 있는 사람의 겉모습 (착용한 장비)
     public event Action<ShopMessage> ShopReceived;          // 내 잡화점 진열 물건 (ShopUI 가 처리)
+    public event Action<int> HouseLevelReceived;            // 지금 마을의 집 단계가 바뀜 (WorldSync 가 처리)
+    public event Action<int[]> PaintReceived;               // 지금 마을의 지붕 색이 바뀜 (WorldSync 가 처리)
     public event Action<TileListMessage> TilesReceived;        // 지금 월드의 바뀐 바닥 칸 전부 (GroundTileLayer 가 처리)
     public event Action<TileMessage> TileReceived;             // 다른 사람이 바꾼 바닥 한 칸 (GroundTileLayer 가 처리)
 
@@ -98,6 +100,12 @@ public class ChatClient : MonoBehaviour
     // 내 위치 (world, zone: 지금 있는 곳, sequence: 보낸 순서). 서버가 같은 곳에 있는 사람들에게 전한다
     // 잡화점 진열 물건 보기 / 그 칸의 물건 사기 (결과는 ShopReceived, ResourcesReceived 로 온다)
     public bool SendShopOpen() => TryWrite(new ChatMessage { t = ChatMessage.ShopOpen });
+
+    // 내 집을 다음 단계로 업그레이드 (결과는 HouseLevelReceived, ResourcesReceived, 안내로 온다)
+    public bool SendHouseUpgrade() => TryWrite(new ChatMessage { t = ChatMessage.HouseUpgrade });
+
+    // 내 건물의 지붕을 color 번 색으로 (페인트붓 필요. 결과는 PaintReceived, ResourcesReceived 로 온다)
+    public bool SendPaint(string building, int color) => TryWrite(new PaintMessage { b = building, c = color });
 
     public bool SendShopBuy(int idx) => TryWrite(new ShopBuyMessage { idx = idx });
 
@@ -239,6 +247,14 @@ public class ChatClient : MonoBehaviour
         else if (msg.t == ChatMessage.Players)
         {
             PlayersReceived?.Invoke(JsonUtility.FromJson<PlayersMessage>(line));
+        }
+        else if (msg.t == ChatMessage.Paint)
+        {
+            PaintReceived?.Invoke(JsonUtility.FromJson<PaintMessage>(line).paint);
+        }
+        else if (msg.t == ChatMessage.House)
+        {
+            HouseLevelReceived?.Invoke(JsonUtility.FromJson<HouseLevelMessage>(line).level);
         }
         else if (msg.t == ChatMessage.Shop)
         {

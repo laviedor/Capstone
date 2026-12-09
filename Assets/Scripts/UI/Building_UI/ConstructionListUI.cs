@@ -25,6 +25,22 @@ public class ConstructionListUI : MonoBehaviour
     [SerializeField]
     private ConstructionBuildingEntry[] availableBuildings;
 
+    // 건설 목록에서 그 건물의 프리팹 (페인팅 탭의 건물 그림용). 없으면 null
+    public GameObject FindPrefab(string buildingId)
+    {
+        if (availableBuildings == null)
+            return null;
+
+        foreach (ConstructionBuildingEntry entry in availableBuildings)
+        {
+            if (entry != null && entry.buildingData != null && entry.buildingPrefab != null &&
+                entry.buildingData.buildingID == buildingId)
+                return entry.buildingPrefab;
+        }
+
+        return null;
+    }
+
     [Header("Decoration Database")]
     [SerializeField]
     private DecorationDatabase decorationDatabase;

@@ -13,19 +13,19 @@ MonoBehaviour:
   m_Name: player_house
   m_EditorClassIdentifier: 
   buildingID: player_house
-  buildingName: Player House
+  buildingName: "\ub0b4 \uc9d1"
   buildingIcon: {fileID: -1923994175756728024, guid: 30d0a7d58602b6b4db95a435a7c57cca, type: 3}
   buildingType: 0
   width: 4
   height: 4
   constructionCosts:
   - resourceType: 0
-    amount: 100
+    amount: 150
   - resourceType: 2
-    amount: 100
+    amount: 50
   canInteract: 0
   productions:
   - resourceType: 2
-    amount: 10
-  productionInterval: 10
+    amount: 20
+  productionInterval: 600
   maxPerVillage: 1

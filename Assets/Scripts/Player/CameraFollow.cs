@@ -114,6 +114,27 @@ public class CameraFollow : MonoBehaviour
         fitZoom = shownFitZoom = Mathf.Clamp(saved, fitZoomMin, fitZoomMax);
     }
 
+    /// <summary>처음 화면은 캐릭터를 가운데에 두고 시작한다 (씬에 놓인 카메라 자리에서 천천히 따라가지 않게).</summary>
+    private void Start()
+    {
+        if (fitToMapBounds)
+            ApplyScreenFit();
+
+        isManualView = false;
+        SnapToPlayer();
+    }
+
+    // 화면 끝 이동은 마우스가 실제로 움직인 뒤부터 쓴다.
+    //   게임을 막 켰을 때나 다른 창을 쓰다 돌아왔을 때는 마우스 위치가 (0, 0) 처럼 엉뚱하게 읽혀,
+    //   마우스를 왼쪽 끝에 댄 것으로 보고 화면이 혼자 왼쪽 끝까지 흘러가는 일이 있었다
+    private bool edgePanArmed;
+
+    private void OnApplicationFocus(bool focus)
+    {
+        if (!focus)
+            edgePanArmed = false;
+    }
+
     /// <summary>지금 확대 배율 (1 = 맵 세로 전체가 보임)</summary>
     public float FitZoom => fitZoom;
 
@@ -285,6 +306,15 @@ public class CameraFollow : MonoBehaviour
         if (cam == null || Mouse.current == null || !Application.isFocused)
             return;
 
+        // 마우스가 한 번이라도 움직이기 전에는 위치를 믿지 않는다 (시작 직후 (0, 0) 으로 읽히는 경우)
+        if (!edgePanArmed)
+        {
+            if (Mouse.current.delta.ReadValue().sqrMagnitude < 0.01f)
+                return;
+
+            edgePanArmed = true;
+        }
+
         Vector2 mouse = Mouse.current.position.ReadValue();
 
         // 창 밖이거나 UI(오른쪽 아래 메뉴 아이콘, 안내 바 등) 위면 움직이지 않는다
@@ -376,6 +406,13 @@ public class CameraFollow : MonoBehaviour
         {
             transform.position = ClampCameraPosition(transform.position);
         }
+    }
+
+    /// <summary>지금 누르고 있는 좌클릭으로는 화면을 끌지 않는다. (꾹 눌러 이동이 시작됐을 때 호출)</summary>
+    public void CancelDragPan()
+    {
+        isPanPointerDown = false;
+        isDragging = false;
     }
 
     /// <summary>둘러보기를 끝내고 플레이어 추적을 다시 시작한다. (캐릭터 이동 클릭 시 호출)</summary>

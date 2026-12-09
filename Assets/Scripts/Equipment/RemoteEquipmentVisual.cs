@@ -25,6 +25,9 @@ public class RemoteEquipmentVisual : MonoBehaviour
             layers[i] = layer.AddComponent<SpriteRenderer>();
             layers[i].sharedMaterial = body.sharedMaterial;
         }
+
+        // 건물 뒤로 지나가면 반투명하게
+        BehindBuildingFade.Attach(gameObject);
     }
 
     // 입은 장비를 바꾼다 (모르는 장비 id 는 그리지 않는다)

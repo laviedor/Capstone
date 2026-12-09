@@ -35,10 +35,11 @@ public class GatherTabUI : MonoBehaviour
 
     private static readonly Area[] Areas =
     {
-        new Area("마당", "area_yard", 10f, 100, 0.1f, "#FBE0C8"),
-        new Area("개울가", "area_stream", 10f, 350, 0.3f, "#D6ECF6"),
-        new Area("들판", "area_field", 10f, 1200, 0.6f, "#E9F2C9"),
-        new Area("호숫가", "area_lake", 10f, 12000, 1f, "#CFE9EE"),
+        // 오래 걸리는 곳일수록 골드가 많고 장식이 잘 나온다 (켜 두고 다른 일을 하는 게임이라 시간 단위로)
+        new Area("마당", "area_yard", 600f, 60, 0.1f, "#FBE0C8"),          // 10분
+        new Area("개울가", "area_stream", 1800f, 200, 0.25f, "#D6ECF6"),   // 30분
+        new Area("들판", "area_field", 7200f, 700, 0.5f, "#E9F2C9"),       // 2시간
+        new Area("호숫가", "area_lake", 28800f, 2400, 1f, "#CFE9EE"),      // 8시간
     };
 
     private static readonly Color Green = new Color32(0x7F, 0xB5, 0x61, 0xFF);

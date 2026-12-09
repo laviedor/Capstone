@@ -36,6 +36,9 @@ public class PlayerEquipmentVisual : MonoBehaviour
 
         Local = this;
 
+        // 건물 뒤로 지나가면 반투명하게
+        BehindBuildingFade.Attach(gameObject);
+
         // 인벤토리 장비 탭에 이 캐릭터를 그대로 띄우는 카메라
         if (GetComponent<PlayerPortrait>() == null)
             gameObject.AddComponent<PlayerPortrait>();

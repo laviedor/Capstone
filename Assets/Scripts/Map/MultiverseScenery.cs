@@ -6,6 +6,8 @@ using UnityEngine;
 //   (마을 화면 묶음 VillageVisualRoot 아래에 있어서 필드나 집 안에 들어가도 함께 숨는다)
 //   풍경이 차지하는 칸(건물 자리, 분수)은 길찾기에서 막힌 칸으로 등록해 캐릭터가 지나가지 않게 한다.
 //   메뉴 Tools > Cozy UI > 광장 에셋 가져오기 · 꾸미기 가 만든다 (MultiverseBuilder).
+//   게임이 시작되면 PlazaSocial 이 모여 노는 구역(무대, 정자, 캠프파이어, 피크닉, 꼬마전구 등)을 더한다.
+//   광장에는 건물을 두지 않는다 (BuildingSync 가 광장 건물을 만들지 않는다).
 public class MultiverseScenery : MonoBehaviour
 {
     // 보이고 숨길 풍경 묶음
@@ -20,7 +22,11 @@ public class MultiverseScenery : MonoBehaviour
     private void Awake()
     {
         if (content != null)
+        {
+            // 유저들이 모여 노는 구역(무대, 정자, 캠프파이어 등)을 더한다. 막는 칸도 blockedCells 에 더해진다
+            PlazaSocial.Attach(content, blockedCells);
             content.SetActive(false);
+        }
     }
 
     private void OnDisable()

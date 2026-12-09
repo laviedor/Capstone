@@ -1,6 +1,22 @@
 {
-  "마당": { "seconds": 10, "gold": 100, "decorationChance": 0.1 },
-  "개울가": { "seconds": 10, "gold": 350, "decorationChance": 0.3 },
-  "들판": { "seconds": 10, "gold": 1200, "decorationChance": 0.6 },
-  "호숫가": { "seconds": 10, "gold": 12000, "decorationChance": 1 }
+  "마당": {
+    "seconds": 600,
+    "gold": 60,
+    "decorationChance": 0.1
+  },
+  "개울가": {
+    "seconds": 1800,
+    "gold": 200,
+    "decorationChance": 0.25
+  },
+  "들판": {
+    "seconds": 7200,
+    "gold": 700,
+    "decorationChance": 0.5
+  },
+  "호숫가": {
+    "seconds": 28800,
+    "gold": 2400,
+    "decorationChance": 1.0
+  }
 }

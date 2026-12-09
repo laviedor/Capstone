@@ -231,6 +231,9 @@ public class BuildingSync : MonoBehaviour
     {
         if (string.IsNullOrEmpty(id) || buildings.ContainsKey(id)) return;
 
+        // 광장은 모두가 모여 노는 곳이라 건물을 두지 않는다 (예전에 광장 DB 에 지어진 건물도 보이지 않게 한다)
+        if (world == WorldSync.Multiverse) return;
+
         Building prefab = Array.Find(buildingPrefabs, p => p != null && p.BuildingID == type);
         if (prefab == null)
         {

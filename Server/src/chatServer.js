@@ -12,6 +12,8 @@ const catalog = require('./catalog');
 const crafting = require('./crafting');
 const tiles = require('./tiles');
 const shop = require('./shop');
+const house = require('./house');
+const paint = require('./paint');
 const positions = require('./positions');
 const { MAX_LINE_LENGTH, MULTIVERSE, CHAT_IDLE_TIMEOUT_MS, CHAT_IDLE_CHECK_MS } = require('./config');
 
@@ -244,6 +246,28 @@ function startChatServer(port) {
           if (canWrite(client)) socket.write(chatProtocol.notice(`${recipe.name}을(를) 만들었습니다.`));
         } else if (canWrite(client)) {
           socket.write(chatProtocol.notice(CRAFT_REFUSED[result]));
+        }
+        await sendResources(client);
+      } else if (msg.t === 'house_upgrade') {
+        if (client.userId === null) return refuse(client, '로그인해야 집을 업그레이드할 수 있습니다.');
+        const result = await house.upgrade(client.userId);
+        if (result.result === 'ok') {
+          console.log(`[집] ${client.name} ${result.level}단계 (${result.name})`);
+          if (canWrite(client)) socket.write(chatProtocol.notice(`집이 ${result.level}단계 '${result.name}'(으)로 바뀌었습니다!`));
+          // 내 마을에 있는 사람들(나와 구경 온 친구) 화면의 집 모양을 바꾼다
+          worlds.broadcast(client.userId, chatProtocol.houseLevel(result.level));
+        } else if (canWrite(client)) {
+          socket.write(chatProtocol.notice(result.result === 'max' ? '이미 최고 단계입니다.' : '자원이 부족합니다.'));
+        }
+        await sendResources(client);
+      } else if (msg.t === 'paint') {
+        if (client.userId === null) return refuse(client, '로그인해야 칠할 수 있습니다.');
+        const result = await paint.set(client.userId, msg.b, msg.c);
+        if (result === 'ok') {
+          // 내 마을에 있는 사람들(나와 구경 온 친구) 화면의 지붕 색을 바꾼다
+          worlds.broadcast(client.userId, chatProtocol.paintList(await paint.list(client.userId)));
+        } else if (canWrite(client)) {
+          socket.write(chatProtocol.notice(result === 'nobrush' ? '대장간에서 페인트붓을 먼저 만들어 주세요.' : '그 건물은 칠할 수 없습니다.'));
         }
         await sendResources(client);
       } else if (msg.t === 'shop_open' || msg.t === 'shop_buy') {

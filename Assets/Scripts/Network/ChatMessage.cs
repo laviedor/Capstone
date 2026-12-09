@@ -49,6 +49,9 @@ public class ChatMessage
     public const string Players = "players";
     public const string Ping = "ping";
     public const string Pong = "pong";
+    public const string HouseUpgrade = "house_upgrade"; // 내 집 업그레이드
+    public const string House = "house";               // 지금 마을의 집 단계가 바뀜 (서버가 알려 줌)
+    public const string Paint = "paint";               // 지붕 칠하기 (보낼 때), 지금 마을의 지붕 색이 바뀜 (받을 때)
     public const string ShopOpen = "shop_open"; // 잡화점 진열 물건 보기
     public const string ShopBuy = "shop_buy";   // 잡화점에서 사기
     public const string Shop = "shop";          // 내 잡화점 진열 물건 (서버가 알려 줌)
@@ -226,6 +229,26 @@ public class WorldMessage
     public string name; // 마을 주인 닉네임 (광장은 "")
     public bool mine;   // 내 마을인지
     public bool build;  // 여기서 건물을 지을 수 있는지 (친구 마을은 구경만)
+    public int houseLevel; // 이 마을 집의 업그레이드 단계 (1~4, 예전 서버면 0)
+    public int[] paint;    // 이 마을의 지붕 색 [집, 대장간, 잡화점] (BuildingPaint 색 번호, 예전 서버면 없음)
+}
+
+// 지붕 칠하기 (클라 -> 서버: b, c) / 지금 마을의 지붕 색이 바뀜 (서버 -> 클라: paint)
+[Serializable]
+public class PaintMessage
+{
+    public string t = ChatMessage.Paint;
+    public string b;     // 칠할 건물 id (player_house, blacksmith, market_shop)
+    public int c;        // 색 번호 (0 = 원래 색)
+    public int[] paint;  // [집, 대장간, 잡화점]
+}
+
+// 지금 마을의 집 단계가 바뀜 (서버 -> 클라)
+[Serializable]
+public class HouseLevelMessage
+{
+    public string t;
+    public int level;
 }
 
 // 재화 (res: 지금 가진 양 전부)

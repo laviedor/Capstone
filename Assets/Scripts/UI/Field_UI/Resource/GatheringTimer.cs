@@ -222,22 +222,22 @@ public class GatheringTimer : MonoBehaviour
         Debug.Log("채집 보상 수령 완료");
     }
 
-    // 장소별 고정 골드 보상: 마당 100, 개울가 350, 들판 1200, 호숫가 12000.
+    // 장소별 고정 골드 보상: 마당 60(10분), 개울가 200(30분), 들판 700(2시간), 호숫가 2400(8시간). 서버 expeditions.json 과 같게
     private int GetGoldReward(string location)
     {
         switch (location)
         {
             case "마당":
-                return 100;
+                return 60;
 
             case "개울가":
-                return 350;
+                return 200;
 
             case "들판":
-                return 1200;
+                return 700;
 
             case "호숫가":
-                return 12000;
+                return 2400;
 
             default:
                 Debug.LogWarning(
@@ -247,7 +247,7 @@ public class GatheringTimer : MonoBehaviour
         }
     }
 
-    // 장소별 데코레이션 획득 확률: 10%, 30%, 60%, 100%.
+    // 장소별 데코레이션 획득 확률: 10%, 25%, 50%, 100%.
     private float GetDecorationChance(string location)
     {
         switch (location)
@@ -256,10 +256,10 @@ public class GatheringTimer : MonoBehaviour
                 return 0.10f;
 
             case "개울가":
-                return 0.30f;
+                return 0.25f;
 
             case "들판":
-                return 0.60f;
+                return 0.50f;
 
             case "호숫가":
                 return 1.00f;

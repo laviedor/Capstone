@@ -20,10 +20,8 @@ MonoBehaviour:
   height: 2
   constructionCosts:
   - resourceType: 0
-    amount: 70
+    amount: 80
   maxPerVillage: 0
   canInteract: 0
-  productions:
-  - resourceType: 0
-    amount: 8
-  productionInterval: 30
+  productions: []
+  productionInterval: 300

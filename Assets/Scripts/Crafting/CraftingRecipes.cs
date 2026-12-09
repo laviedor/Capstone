@@ -7,6 +7,7 @@ using UnityEngine;
 public static class CraftingRecipes
 {
     public const string Shovel = "shovel";
+    public const string PaintBrush = "paintbrush";
 
     public class Recipe
     {
@@ -53,8 +54,20 @@ public static class CraftingRecipes
             description = "땅을 파서 바닥을 바꿀 수 있어요. 건설 창의 [타일] 탭이 열려요.",
             cost = new[]
             {
-                new ResourceAmount { resourceType = ResourceType.Wood, amount = 40 },
-                new ResourceAmount { resourceType = ResourceType.Stone, amount = 20 },
+                new ResourceAmount { resourceType = ResourceType.Wood, amount = 150 },
+                new ResourceAmount { resourceType = ResourceType.Stone, amount = 100 },
+            },
+            max = 1,
+        },
+        new Recipe
+        {
+            id = PaintBrush,
+            name = "페인트붓",
+            description = "내 집, 대장간, 잡화점의 지붕 색을 바꿀 수 있어요. 건설 창의 [페인팅] 탭이 열려요.",
+            cost = new[]
+            {
+                new ResourceAmount { resourceType = ResourceType.Wood, amount = 100 },
+                new ResourceAmount { resourceType = ResourceType.Gold, amount = 200 },
             },
             max = 1,
         },

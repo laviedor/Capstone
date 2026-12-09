@@ -1,6 +1,7 @@
 const pool = require('./db');
 const catalog = require('./catalog');
 const resources = require('./resources');
+const house = require('./house');
 const { HARVEST_GRACE_MS, MULTIVERSE } = require('./config');
 
 // 건물 수확 (클라이언트 BuildingHarvest: 건물 위에 뜨는 수확 버튼)
@@ -53,10 +54,12 @@ async function harvest(world, userId, id, now = Date.now()) {
       return { result: 'early', timer: { id, remaining: remaining(data, row.harvested_at, now) } };
     }
 
-    await resources.change(conn, userId, data.harvest);
+    // 내 집은 업그레이드 단계에 맞는 수확량 (house.json)
+    const gained = row.type === house.HOUSE ? house.harvestFor(await house.level(userId, conn)) : data.harvest;
+    await resources.change(conn, userId, gained);
     await conn.query('UPDATE buildings SET harvested_at = ? WHERE uid = ?', [new Date(now), id]);
     await conn.commit();
-    return { result: 'ok', gained: data.harvest, type: row.type, timer: { id, remaining: Math.ceil(data.harvestSeconds) } };
+    return { result: 'ok', gained, type: row.type, timer: { id, remaining: Math.ceil(data.harvestSeconds) } };
   } catch (err) {
     await conn.rollback();
     throw err;

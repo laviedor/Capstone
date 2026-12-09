@@ -42,6 +42,8 @@ const expeditions = readOptional('expeditions.json', {});
 const recipes = readOptional('crafting.json', {});
 // 잡화점: shop.json { refreshHours, slots, items } (서버에서 직접 고치는 파일, shop.js 가 쓴다)
 const shop = readOptional('shop.json', { items: [] });
+// 내 집 업그레이드: house.json { levels: [{ level, name, cost, harvest }] } (서버에서 직접 고치는 파일, house.js 가 쓴다)
+const house = readOptional('house.json', { levels: [] });
 
 const isAmounts = v => v && typeof v === 'object' && Object.values(v).every(n => Number.isInteger(n) && n > 0);
 const isPositive = n => Number.isFinite(n) && n > 0;
@@ -118,4 +120,5 @@ module.exports = {
   recipe: item => own(recipes, item),
   craftables: Object.keys(recipes),
   shop,
+  house,
 };

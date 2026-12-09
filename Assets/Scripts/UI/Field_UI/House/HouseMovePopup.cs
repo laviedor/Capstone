@@ -130,7 +130,34 @@ public class HouseMovePopup : MonoBehaviour
         text.raycastTarget = false;
         label = text;
 
+        // 내 집을 눌렀을 때만 '이동' 아래에 함께 뜨는 [업그레이드] 버튼 (HouseUpgradeUI)
+        GameObject upgradeObject = Instantiate(buttonObject, buttonObject.transform);
+        upgradeObject.name = "UpgradeButton";
+        upgradeButton = upgradeObject.GetComponent<Button>();
+        upgradeButton.onClick.RemoveAllListeners();
+        upgradeButton.onClick.AddListener(OnUpgradeClick);
+        RectTransform upgradeRect = (RectTransform)upgradeObject.transform;
+        upgradeRect.anchorMin = upgradeRect.anchorMax = new Vector2(0f, 0f);
+        upgradeRect.pivot = new Vector2(0f, 1f);
+        upgradeRect.anchoredPosition = new Vector2(0f, -4f);
+        upgradeRect.sizeDelta = new Vector2(76f, ButtonSize.y);
+        upgradeRect.localScale = Vector3.one;
+        Sprite secondary = Resources.Load<Sprite>("CozyUI/btn_secondary");
+        if (secondary != null) upgradeObject.GetComponent<Image>().sprite = secondary;
+        TMP_Text upgradeLabel = upgradeObject.GetComponentInChildren<TMP_Text>(true);
+        upgradeLabel.text = "업그레이드";
+        upgradeLabel.color = new Color32(0x7A, 0x4F, 0x33, 0xFF);
+        upgradeObject.SetActive(false);
+
         buttonObject.SetActive(false);
+    }
+
+    private Button upgradeButton;
+
+    private void OnUpgradeClick()
+    {
+        Close();
+        HouseUpgradeUI.Open();
     }
 
     private void Open(HouseDoor door, Vector2 screenPosition)
@@ -138,6 +165,10 @@ public class HouseMovePopup : MonoBehaviour
         target = door;
         label.text = door.ActionLabel;
         Place(screenPosition);
+
+        // 내 마을의 내 집이면 [업그레이드] 도 함께
+        bool myHouse = door.IsEntrance && HouseUpgrade.IsMyHouse(door.GetComponent<Building>());
+        upgradeButton.gameObject.SetActive(myHouse);
 
         buttonRect.gameObject.SetActive(true);
         buttonRect.localScale = Vector3.one * 0.85f;
@@ -208,7 +239,9 @@ public class HouseMovePopup : MonoBehaviour
         // 버튼이 아닌 곳을 누르면 닫는다 (집을 다시 누른 경우에는 MousePathfinding 이 다시 띄운다)
         if (Mouse.current != null &&
             (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame) &&
-            !RectTransformUtility.RectangleContainsScreenPoint(buttonRect, Mouse.current.position.ReadValue(), null))
+            !RectTransformUtility.RectangleContainsScreenPoint(buttonRect, Mouse.current.position.ReadValue(), null) &&
+            !(upgradeButton != null && upgradeButton.gameObject.activeInHierarchy &&
+              RectTransformUtility.RectangleContainsScreenPoint((RectTransform)upgradeButton.transform, Mouse.current.position.ReadValue(), null)))
         {
             Close();
         }

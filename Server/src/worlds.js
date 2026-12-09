@@ -2,6 +2,8 @@ const chatProtocol = require('./chatProtocol');
 const presence = require('./presence');
 const buildings = require('./buildings');
 const tiles = require('./tiles');
+const house = require('./house');
+const paint = require('./paint');
 const harvest = require('./harvest');
 const friends = require('./friends');
 const accounts = require('./accounts');
@@ -38,6 +40,8 @@ async function enter(client, world) {
   if (!info) return false;
   const list = await buildings.list(info.id);
   const tileList = await tiles.list(info.id);
+  info.houseLevel = info.id === MULTIVERSE ? 1 : await house.level(info.id); // 이 마을 집의 단계 (집 모양)
+  info.paint = info.id === MULTIVERSE ? [0, 0, 0] : await paint.list(info.id); // 이 마을 집·대장간·잡화점 지붕 색
   const timers = client.userId === null ? [] : await harvest.timers(info.id, client.userId);
   if (client.socket.destroyed) return false; // 확인하는 사이에 끊김
 

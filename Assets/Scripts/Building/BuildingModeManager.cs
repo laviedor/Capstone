@@ -30,6 +30,7 @@ public class BuildingModeManager : MonoBehaviour
     private void Awake()
     {
         BuildModeHUD.Ensure(this);
+        PaintModeUI.Ensure(this);
     }
 
     // 함수 설명: 건설 모드를 켜거나 끄며 활성화 시 건설 도구를 기본 선택한다.
@@ -84,6 +85,16 @@ public class BuildingModeManager : MonoBehaviour
         currentTool = BuildingTool.Demolish;
 
         Debug.Log("철거 모드 ON");
+    }
+
+    // 페인팅 모드: 건설 창의 [페인팅] 탭에서 [건물 칠하기] 를 누르면 켜진다.
+    //   마을의 내 집, 대장간, 잡화점을 클릭하면 옆에 팔레트가 뜬다 (PaintModeUI)
+    public void EnterPaintMode()
+    {
+        isBuildMode = true;
+        currentTool = BuildingTool.Paint;
+
+        Debug.Log("페인팅 모드 ON");
     }
 
     // 함수 설명: 건설 모드를 끈다. (건물 하나를 설치한 뒤 등 외부에서 호출)

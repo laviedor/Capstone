@@ -19,6 +19,7 @@ public class DestinationMarkerStyle : MonoBehaviour
     private Vector3 lastPosition;
     private float dismissedAt = -1f;
     private float dismissFromScale = 1f;
+    private SpriteRenderer marker;
 
     // 목적지 표시를 치운다: 작아지며 사라진 뒤 지워진다 (이 스크립트가 없으면 바로 지운다)
     public static void Dismiss(GameObject marker)
@@ -61,6 +62,7 @@ public class DestinationMarkerStyle : MonoBehaviour
 
     private void OnEnable()
     {
+        marker = GetComponentInChildren<SpriteRenderer>();
         shownAt = Time.time;
         lastPosition = transform.position;
     }
@@ -92,5 +94,13 @@ public class DestinationMarkerStyle : MonoBehaviour
         float pop = Mathf.Clamp01(age / PopSeconds);
         float pulse = 1f + Mathf.Sin(age * PulseSpeed) * PulseScale * 0.5f + PulseScale * 0.5f;
         transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, pop) * pulse;
+
+        // 건물 뒤의 목적지는 발자국처럼 건물 위에 반투명하게
+        if (marker != null)
+        {
+            bool behind = BuildingOcclusion.IsBehind(transform.position, transform.position);
+            marker.sortingOrder = behind ? FootprintTrail.BehindSortingOrder : SortingOrder;
+            marker.color = new Color(1f, 1f, 1f, behind ? FootprintTrail.BehindAlpha : 1f);
+        }
     }
 }

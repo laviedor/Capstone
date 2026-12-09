@@ -31,7 +31,7 @@ module.exports = {
   MULTIVERSE: 0,           // 월드 id 0 은 광장(모두가 같이 쓰는 곳), 그 외의 월드 id 는 그 유저(id)의 개인 마을
 
   // 재화, 건물 수확 (서버가 기준, 클라이언트는 서버가 알려 준 값을 보여 준다)
-  STARTING_RESOURCES: { wood: 1000, stone: 1000, gold: 1000 }, // 가입하면 받는 재화
+  STARTING_RESOURCES: { wood: 400, stone: 250, gold: 300 }, // 가입하면 받는 재화 (내 집 + 작은 생산 건물 두세 채를 지을 만큼)
   MAX_RESOURCE: 2000000000,   // 재화 한 종류를 가질 수 있는 최대 수량 (클라이언트 int 범위 안)
   DEMOLISH_REFUND_RATE: 0.9,  // 철거하면 돌려받는 건설 비용 비율 (클라이언트 BuildingDemolition 과 같게 유지)
   HARVEST_GRACE_MS: 1500,     // 건물 수확을 이만큼 일찍 요청해도 받아 줌 (클라이언트의 수확 버튼이 먼저 뜬 경우의 여유)

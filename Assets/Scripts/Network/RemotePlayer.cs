@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 다른 플레이어 캐릭터: 서버에서 받은 좌표로 부드럽게 이동
@@ -13,6 +14,12 @@ public class RemotePlayer : MonoBehaviour
     public long UserId { get; private set; }        // 유저 id (채팅 연결로 알게 된 경우. 모르면 0)
     public bool Reliable { get; private set; }      // 채팅 연결로 같이 있다고 확인된 사람 (떠나면 서버가 알려 준다)
     public float LastReceived { get; private set; } // 마지막으로 소식을 받은 시각 (Time.time)
+
+    // 지금 같은 곳에 있는 다른 사람들 (광장 비둘기처럼 사람이 다가오면 반응하는 것들이 쓴다)
+    public static readonly List<RemotePlayer> Active = new List<RemotePlayer>();
+
+    void OnEnable() => Active.Add(this);
+    void OnDisable() => Active.Remove(this);
 
     private Vector3 target;
     private int lastSequence;
