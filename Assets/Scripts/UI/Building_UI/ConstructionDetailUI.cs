@@ -24,6 +24,7 @@ public class ConstructionDetailUI : MonoBehaviour
     private float refreshTimer;
 
     public BuildingCardUI SelectedCard => selectedCard;
+    public Button BuildButton => buildButton; // 튜토리얼이 가리킨다
 
     private void Awake()
     {

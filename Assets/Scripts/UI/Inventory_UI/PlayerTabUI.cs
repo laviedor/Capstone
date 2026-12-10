@@ -478,6 +478,21 @@ public class PlayerTabUI : MonoBehaviour
         return null;
     }
 
+    // 튜토리얼: 가방 격자에서 item 이 있는 칸, 지금 고른 장비, [입기] 버튼
+    public RectTransform SlotOf(EquipmentItemData item)
+    {
+        for (int i = 0; i < visibleEntries.Count && i < slots.Count; i++)
+        {
+            if (visibleEntries[i].equipment == item && slots[i].gameObject.activeInHierarchy)
+                return (RectTransform)slots[i].transform;
+        }
+
+        return null;
+    }
+
+    public EquipmentItemData SelectedEquipment => selectedKey as EquipmentItemData;
+    public Button PrimaryButton => primaryButton;
+
     private void OnInventorySlotClicked(int index)
     {
         if (index < 0 || index >= visibleEntries.Count)

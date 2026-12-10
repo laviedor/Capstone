@@ -38,6 +38,9 @@ public class TilePainter : MonoBehaviour
 
     public static bool IsActive => instance != null && instance.tile != null;
 
+    // 내가 칸 하나를 바꿨다 (칸, 바꾼 바닥 종류). 튜토리얼이 길을 만들었는지 볼 때 쓴다
+    public static event System.Action<Vector3Int, string> Painted;
+
     // tile 로 칠하기 시작한다. 못 쓰는 곳이면 안내만 하고 false
     public static bool Begin(string tile, string displayName)
     {
@@ -300,6 +303,7 @@ public class TilePainter : MonoBehaviour
 
         // 화면에 먼저 바꾸고 서버에 알린다 (거절되면 서버가 바닥 전체를 다시 보내 되돌린다)
         layer.Set(cell, tile);
+        Painted?.Invoke(cell, tile);
 
         if ((chatClient == null || !chatClient.SendTile(cell.x, cell.y, tile)) && !warnedOffline)
         {

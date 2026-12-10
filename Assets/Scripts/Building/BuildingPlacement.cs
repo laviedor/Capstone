@@ -106,6 +106,72 @@ public class BuildingPlacement : MonoBehaviour
     private readonly HashSet<Vector3Int> sceneryCells = new HashSet<Vector3Int>();
 
     // 광장 풍경이 차지하는 칸을 막거나(on) 푼다. 건물과 같은 점유 칸으로 다뤄서 길찾기·설치에서 막힌다
+    // 지금 놓으려고 고른 건물 (없으면 null)
+    public BuildingData CurrentBuildingData => currentBuildingData;
+
+    // 튜토리얼: 지금 고른 건물을 놓을 수 있는 자리 중 near 에 가까운 곳. 화면(view) 안에 다 보이고 avoid 칸은 덮지 않는 곳만 본다
+    //   돌려주는 위치는 마우스를 둘 기준 칸(건물의 왼쪽 아래 칸) 가운데
+    public bool FindFreeSpot(Vector3 near, Vector3 avoid, Camera view, out Vector3 world)
+    {
+        world = default;
+
+        if (currentBuildingData == null || grid == null || ActiveBounds == null || view == null)
+            return false;
+
+        int w = Mathf.Max(1, currentBuildingData.width), h = Mathf.Max(1, currentBuildingData.height);
+        Vector3Int center = grid.WorldToCell(near) - new Vector3Int(w / 2, 0, 0);
+        Vector3Int avoidCell = grid.WorldToCell(avoid);
+
+        for (int r = 0; r <= 40; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r)
+                        continue;
+
+                    Vector3Int origin = center + new Vector3Int(dx, dy, 0);
+
+                    if (FitsAt(origin, w, h, avoidCell, view))
+                    {
+                        world = grid.GetCellCenterWorld(origin);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private bool FitsAt(Vector3Int origin, int w, int h, Vector3Int avoidCell, Camera view)
+    {
+        for (int x = -1; x <= w; x++)
+        {
+            for (int y = -1; y <= h; y++)
+            {
+                Vector3Int cell = origin + new Vector3Int(x, y, 0);
+                bool inside = x >= 0 && y >= 0 && x < w && y < h;
+
+                // 둘레 한 칸까지 비어 있는 곳을 고른다 (길이 막히지 않게)
+                if (occupiedCells.Contains(cell))
+                    return false;
+
+                // 캐릭터 둘레 두 칸 안에는 놓지 않는다 (캐릭터를 덮지 않게)
+                if (Mathf.Abs(cell.x - avoidCell.x) <= 2 && Mathf.Abs(cell.y - avoidCell.y) <= 2)
+                    return false;
+
+                if (inside && !IsCellInsideBuildArea(cell))
+                    return false;
+            }
+        }
+
+        Vector3 min = view.WorldToViewportPoint(grid.CellToWorld(origin));
+        Vector3 max = view.WorldToViewportPoint(grid.CellToWorld(origin + new Vector3Int(w, h + 2, 0)));
+        return min.x > 0.06f && min.y > 0.12f && max.x < 0.94f && max.y < 0.88f;
+    }
+
     public void SetSceneryCells(IEnumerable<Vector3Int> cells, bool on)
     {
         if (on)

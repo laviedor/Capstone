@@ -63,6 +63,11 @@ public class PaintModeUI : MonoBehaviour
         new List<KeyValuePair<SpriteRenderer, Color>>();
 
     // 팔레트가 떠 있거나 이번 프레임에 닫혔으면 (안내 바가 우클릭으로 모드를 끝내지 않게)
+    // 튜토리얼: 팔레트가 떠 있는지, color 번 물감의 자리
+    public static bool PaletteOpen => instance != null && instance.target != null;
+    public static RectTransform BlobRect(int color) =>
+        instance != null && instance.target != null && color >= 0 && color < instance.blobs.Count ? instance.blobs[color].rect : null;
+
     public static bool AnyOpen => instance != null && (instance.target != null || instance.closedFrame == Time.frameCount);
 
     public static void Ensure(BuildingModeManager manager)

@@ -238,7 +238,7 @@ public class LoginUI : MonoBehaviour
         if (result.Status == 200 && result.Body?.status == "ok")
         {
             AuthApi.StartSession(result.Body.token);
-            Enter(result.Body.user);
+            Enter(result.Body.user, true); // Steam 회원가입: 처음 온 사람
         }
         else
         {
@@ -275,7 +275,7 @@ public class LoginUI : MonoBehaviour
         {
             case "ok":
                 AuthApi.StartSession(result.Body.token);
-                Enter(result.Body.user);
+                Enter(result.Body.user, signup && result.Body.created); // 게스트 회원가입: 처음 온 사람
                 break;
             case "unregistered":
                 ShowGuestForm("회원가입 여부를 선택해 주세요.", true);
@@ -301,8 +301,12 @@ public class LoginUI : MonoBehaviour
         }
     }
 
-    void Enter(AuthApi.User user)
+    // signedUp: 방금 회원가입한 계정 (튜토리얼을 처음부터 시작한다)
+    void Enter(AuthApi.User user, bool signedUp = false)
     {
+        if (signedUp)
+            Tutorial.StartFor(user.id);
+
         Username = user.nickname;
         UserId = user.id;
         guestPasswordInput.text = "";

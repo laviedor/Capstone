@@ -100,6 +100,9 @@ public class ResourceNode : MonoBehaviour
 
     // 채집 완료 시 실행
     // 채집이 끝나면 자원 종류를 변환해 보상을 지급하고 재생성 타이머를 시작한다.
+    // 내가 자원 하나를 다 캤다 (튜토리얼이 센다)
+    public static event System.Action<ResourceNode> Gathered;
+
     public void CompleteGathering()
     {
         // 이미 채집된 자원은 다시 채집할 수 없음
@@ -168,6 +171,7 @@ public class ResourceNode : MonoBehaviour
 
         // 재생성 예약
         spawnPoint.OnResourceGathered(respawnDuration);
+        Gathered?.Invoke(this);
     }
 
     // 채집 상태에 따라 이미지 색상 변경

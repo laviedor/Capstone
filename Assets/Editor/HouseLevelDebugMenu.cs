@@ -52,6 +52,37 @@ public static class HouseLevelDebugMenu
     [MenuItem("Tools/광장 보기/큰길 오른쪽 끝")] private static void RoadRight() => Teleport(34.75f, -0.75f);
     [MenuItem("Tools/광장 보기/광장 왼쪽 어귀")] private static void PlazaLeft() => Teleport(-12.25f, -0.75f);
 
+    // 튜토리얼 (시연 준비, 테스트)
+    [MenuItem("Tools/튜토리얼/처음부터 시작")] private static void TutorialRestart() => Tutorial.Restart();
+    [MenuItem("Tools/튜토리얼/다음 단계로")] private static void TutorialNext() => Tutorial.NextStep();
+    [MenuItem("Tools/튜토리얼/끝내기")] private static void TutorialSkip() => Tutorial.Skip();
+    [MenuItem("Tools/튜토리얼/창 열기: 건설")] private static void OpenBuild() => OpenWindow(InventoryUI.Window.Building);
+    [MenuItem("Tools/튜토리얼/창 열기: 가방")] private static void OpenBag() => OpenWindow(InventoryUI.Window.Inventory);
+    [MenuItem("Tools/튜토리얼/창 열기: 탐색")] private static void OpenField() => OpenWindow(InventoryUI.Window.Field);
+
+    [MenuItem("Tools/튜토리얼/대장간 놓기 시작")] private static void PlaceSmith()
+    {
+        foreach (BuildingCardUI card in Object.FindObjectsByType<BuildingCardUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (card.Data != null && card.Data.buildingID == "blacksmith") { card.StartPlacement(); return; }
+        }
+    }
+
+    private static void OpenWindow(InventoryUI.Window window)
+    {
+        InventoryUI inventory = Object.FindFirstObjectByType<InventoryUI>();
+        if (inventory != null) inventory.Open(window);
+    }
+
+    [MenuItem("Tools/튜토리얼/대장간 놓기 시작", true)]
+    [MenuItem("Tools/튜토리얼/창 열기: 건설", true)]
+    [MenuItem("Tools/튜토리얼/창 열기: 가방", true)]
+    [MenuItem("Tools/튜토리얼/창 열기: 탐색", true)]
+    [MenuItem("Tools/튜토리얼/처음부터 시작", true)]
+    [MenuItem("Tools/튜토리얼/다음 단계로", true)]
+    [MenuItem("Tools/튜토리얼/끝내기", true)]
+    private static bool TutorialPlaying() => Application.isPlaying;
+
     private static void Teleport(float x, float y)
     {
         MousePathfinding mover = Object.FindFirstObjectByType<MousePathfinding>();

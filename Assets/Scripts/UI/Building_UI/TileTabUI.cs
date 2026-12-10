@@ -60,7 +60,19 @@ public class TileTabUI : MonoBehaviour
     private TMP_Text infoText;
     private Image infoIcon;
     private readonly List<Card> cards = new List<Card>();
-    private enum Tab { Build, Tile, Paint }
+    public enum Tab { Build, Tile, Paint }
+
+    // 튜토리얼이 가리킬 탭 버튼, 칠하기 버튼과 지금 탭
+    public static Tab CurrentTab => instance != null ? instance.tab : Tab.Build;
+    public static Button TabButton(Tab which) =>
+        instance == null ? null : which == Tab.Build ? instance.buildTab : which == Tab.Tile ? instance.tileTab : instance.paintTab;
+    public static Button TileButton(string id)
+    {
+        if (instance == null) return null;
+        foreach (Card card in instance.cards)
+            if (card.kind.id == id) return card.button;
+        return null;
+    }
 
     private Tab tab = Tab.Build;
 

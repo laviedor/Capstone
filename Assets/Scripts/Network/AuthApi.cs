@@ -31,6 +31,7 @@ public static class AuthApi
         public string token;    // ok: 세션 토큰
         public User user;       // ok
         public string nickname; // unregistered: 가입하면 쓰일 닉네임
+        public bool created;    // guest login: 이번 요청으로 새 계정을 만들었음 (처음 온 사람: 튜토리얼을 시작한다)
     }
 
     // 서버 응답, Status는 HTTP 상태 코드 (서버에 연결하지 못하면 0)
